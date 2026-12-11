@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>Nonin SpO2 Stability Monitor</title>
+<style>
+  :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --stable: #22c55e; --normal: #38bdf8; --warn: #f59e0b; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; padding: 20px; }
+  .card { width: 100%; max-width: 420px; background: var(--card); border-radius: 16px; padding: 20px; box-sizing: border-box; margin-bottom: 16px; text-align: center; }
+  .label { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  #spo2 { font-size: 96px; font-weight: 700; line-height: 1.05; margin: 8px 0; color: var(--normal); transition: color 0.25s ease; }
+  #spo2.stable { color: var(--stable); }
+  #spo2.invalid { color: var(--muted); }
+  .row { display: flex; justify-content: space-around; margin-top: 12px; }
+  .stat { font-size: 28px; font-weight: 600; }
+  .pill { display: inline-block; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: #334155; color: var(--text); margin-top: 10px; }
+  .pill.stable { background: rgba(34, 197, 94, 0.2); color: var(--stable); }
+  canvas { width: 100%; height: 150px; display: block; margin-top: 8px; }
+  button { width: 100%; max-width: 420px; padding: 14px; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; margin-bottom: 10px; }
+  #connectBtn { background: #2563eb; color: #fff; }
+  #exportBtn { background: #334155; color: #fff; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="label">SpO&#8322; (%)</div>
+  <div id="spo2" class="invalid">--</div>
+  <div id="stabilityBadge" class="pill">Waiting for device...</div>
+  <div class="row">
+    <div><div class="label">Pulse (BPM)</div><div id="pr" class="stat">--</div></div>
+    <div><div class="label">60s Spread</div><div id="spread" class="stat">--</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="label">Last 60 Seconds Trend</div>
+  <canvas id="chart" width="380" height="150"></canvas>
+</div>
+
+<button id="connectBtn">Connect Nonin Oximeter</button>
+<button id="exportBtn">Export Session CSV</button>
+
+<script>
+const NONIN_SERVICE = '46a970e0-0d5f-11e2-8b5e-0002a5d5c51b';
+const NONIN_OXIMETRY_CHAR = '0aad7ea0-0d60-11e2-8e3c-0002a5d5c51b';
+
+const WINDOW_MS = 60_000;      // 60 seconds
+const MAX_DELTA = 4;           // <= 4 percentage points change
+const MAX_GAP_MS = 3_500;      // Reset stability if signal drops > 3.5s
+
+let windowSamples = [];        // { t, spo2 }
+let allRows = [['timestamp_iso', 'spo2', 'pulse_rate', 'spread_60s', 'is_stable']];
+let lastValidTime = 0;
+
+const spo2El = document.getElementById('spo2');
+const prEl = document.getElementById('pr');
+const spreadEl = document.getElementById('spread');
+const badgeEl = document.getElementById('stabilityBadge');
+const canvas = document.getElementById('chart');
+const ctx = canvas.getContext('2d');
+
+document.getElementById('connectBtn').addEventListener('click', async () => {
+  try {
+    badgeEl.textContent = 'Scanning...';
+    const device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [NONIN_SERVICE] }],
+      optionalServices: [NONIN_SERVICE]
+    });
+
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService(NONIN_SERVICE);
+    const char = await service.getCharacteristic(NONIN_OXIMETRY_CHAR);
+
+    await char.startNotifications();
+    char.addEventListener('characteristicvaluechanged', handlePacket);
+    badgeEl.textContent = 'Connected — collecting 60s window...';
+
+    device.addEventListener('gattserverdisconnected', () => {
+      badgeEl.textContent = 'Disconnected';
+      badgeEl.className = 'pill';
+      spo2El.className = 'invalid';
+    });
+  } catch (err) {
+    badgeEl.textContent = `Error: ${err.message}`;
+  }
+});
+
+function handlePacket(event) {
+  const dv = event.target.value;
+  if (dv.byteLength < 10) return;
+
+  const now = Date.now();
+  const spo2 = dv.getUint8(7);
+  const pr = dv.getUint16(8, false); // big-endian
+
+  const validSpo2 = spo2 > 0 && spo2 <= 100 && spo2 !== 127;
+  const validPr = pr > 0 && pr <= 321 && pr !== 511;
+
+  prEl.textContent = validPr ? pr : '--';
+
+  if (!validSpo2) {
+    spo2El.textContent = '--';
+    spo2El.className = 'invalid';
+    if (now - lastValidTime > MAX_GAP_MS) {
+      windowSamples = [];
+      badgeEl.textContent = 'Signal lost — stability reset';
+      badgeEl.className = 'pill';
+      spreadEl.textContent = '--';
+    }
+    return;
+  }
+
+  // If there was a gap > MAX_GAP_MS, restart the 60s stability buffer
+  if (lastValidTime && (now - lastValidTime > MAX_GAP_MS)) {
+    windowSamples = [];
+  }
+  lastValidTime = now;
+
+  windowSamples.push({ t: now, spo2 });
+  // Prune samples older than 60s
+  const cutoff = now - WINDOW_MS;
+  while (windowSamples.length > 0 && windowSamples[0].t < cutoff) {
+    windowSamples.shift();
+  }
+
+  const spanMs = windowSamples[windowSamples.length - 1].t - windowSamples[0].t;
+  const values = windowSamples.map(s => s.spo2);
+  const minVal = Math.min(...values);
+  const maxVal = Math.max(...values);
+  const spread = maxVal - minVal;
+
+  const hasFullWindow = spanMs >= (WINDOW_MS - 1500) && windowSamples.length >= 50;
+  const isStable = hasFullWindow && spread <= MAX_DELTA;
+
+  spo2El.textContent = spo2;
+  spo2El.className = isStable ? 'stable' : '';
+  spreadEl.textContent = `${spread}%`;
+
+  if (isStable) {
+    badgeEl.textContent = `STABLE (≤${MAX_DELTA}% for 60s)`;
+    badgeEl.className = 'pill stable';
+  } else if (!hasFullWindow) {
+    const secs = Math.min(60, Math.round(spanMs / 1000));
+    badgeEl.textContent = `Buffering: ${secs} / 60s (spread ${spread}%)`;
+    badgeEl.className = 'pill';
+  } else {
+    badgeEl.textContent = `Unstable (spread ${spread}% > ${MAX_DELTA}%)`;
+    badgeEl.className = 'pill';
+  }
+
+  allRows.push([new Date(now).toISOString(), spo2, validPr ? pr : '', spread, isStable ? 1 : 0]);
+  drawChart(isStable);
+}
+
+function drawChart(isStable) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (windowSamples.length < 2) return;
+
+  const now = windowSamples[windowSamples.length - 1].t;
+  const minY = Math.max(50, Math.min(...windowSamples.map(s => s.spo2)) - 3);
+  const maxY = Math.min(100, Math.max(...windowSamples.map(s => s.spo2)) + 2);
+  const rangeY = Math.max(5, maxY - minY);
+
+  ctx.strokeStyle = isStable ? '#22c55e' : '#38bdf8';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+
+  windowSamples.forEach((s, i) => {
+    const x = ((s.t - (now - WINDOW_MS)) / WINDOW_MS) * canvas.width;
+    const y = canvas.height - ((s.spo2 - minY) / rangeY) * (canvas.height - 16) - 8;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const csv = allRows.map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `nonin_spo2_${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.csv`;
+  a.click();
+});
+</script>
+</body>
+</html>
