@@ -5,21 +5,168 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
 <title>Nonin SpO2 Stability Monitor</title>
 <style>
-  :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --stable: #22c55e; --normal: #38bdf8; --warn: #f59e0b; }
-  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; padding: 20px; }
-  .card { width: 100%; max-width: 420px; background: var(--card); border-radius: 16px; padding: 20px; box-sizing: border-box; margin-bottom: 16px; text-align: center; }
-  .label { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-  #spo2 { font-size: 96px; font-weight: 700; line-height: 1.05; margin: 8px 0; color: var(--normal); transition: color 0.25s ease; }
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --input: #0f172a;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --stable: #22c55e;
+    --normal: #38bdf8;
+    --blue: #2563eb;
+    --gdrive: #0f9d58;
+    --teal: #0f766e;
+    --danger: #b91c1c;
+  }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 18px;
+  }
+  .card {
+    width: 100%;
+    max-width: 440px;
+    background: var(--card);
+    border-radius: 16px;
+    padding: 18px;
+    box-sizing: border-box;
+    margin-bottom: 14px;
+    text-align: center;
+  }
+  .label {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  #spo2 {
+    font-size: 94px;
+    font-weight: 700;
+    line-height: 1.05;
+    margin: 8px 0;
+    color: var(--normal);
+    transition: color 0.25s ease;
+  }
   #spo2.stable { color: var(--stable); }
   #spo2.invalid { color: var(--muted); }
-  .row { display: flex; justify-content: space-around; margin-top: 12px; }
-  .stat { font-size: 28px; font-weight: 600; }
-  .pill { display: inline-block; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: #334155; color: var(--text); margin-top: 10px; }
-  .pill.stable { background: rgba(34, 197, 94, 0.2); color: var(--stable); }
-  canvas { width: 100%; height: 150px; display: block; margin-top: 8px; }
-  button { width: 100%; max-width: 420px; padding: 14px; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; margin-bottom: 10px; }
-  #connectBtn { background: #2563eb; color: #fff; }
-  #exportBtn { background: #334155; color: #fff; }
+  .row {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 12px;
+  }
+  .stat { font-size: 26px; font-weight: 600; }
+  .pill {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    background: #334155;
+    color: var(--text);
+    margin-top: 8px;
+  }
+  .pill.stable {
+    background: rgba(34, 197, 94, 0.2);
+    color: var(--stable);
+  }
+  canvas {
+    width: 100%;
+    height: 145px;
+    display: block;
+    margin-top: 8px;
+  }
+  button {
+    width: 100%;
+    max-width: 440px;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: 10px;
+    color: #fff;
+  }
+  button:disabled { opacity: 0.55; cursor: not-allowed; }
+  #connectBtn { background: var(--blue); }
+  #driveBtn { background: var(--gdrive); }
+  #exportBtn { background: #334155; }
+  #clearBtn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 14px;
+    padding: 10px;
+  }
+  #clearBtn.confirm {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #fff;
+  }
+  input[type="text"] {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--input);
+    color: var(--text);
+    font-size: 14px;
+    margin-top: 6px;
+    margin-bottom: 10px;
+  }
+  details {
+    width: 100%;
+    max-width: 440px;
+    background: var(--card);
+    border-radius: 14px;
+    padding: 14px 16px;
+    box-sizing: border-box;
+    margin-bottom: 14px;
+    text-align: left;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--text);
+  }
+  .status-box {
+    width: 100%;
+    max-width: 440px;
+    background: var(--card);
+    border-left: 4px solid var(--gdrive);
+    border-radius: 10px;
+    padding: 12px 14px;
+    box-sizing: border-box;
+    margin-bottom: 14px;
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: left;
+    display: none;
+  }
+  .inline-btn {
+    padding: 10px 12px;
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+  textarea {
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--input);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px;
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+  }
 </style>
 </head>
 <body>
@@ -31,38 +178,171 @@
   <div class="row">
     <div><div class="label">Pulse (BPM)</div><div id="pr" class="stat">--</div></div>
     <div><div class="label">60s Spread</div><div id="spread" class="stat">--</div></div>
+    <div><div class="label">Saved Rows</div><div id="rowCount" class="stat">0</div></div>
   </div>
 </div>
 
 <div class="card">
   <div class="label">Last 60 Seconds Trend</div>
-  <canvas id="chart" width="380" height="150"></canvas>
+  <canvas id="chart" width="380" height="145"></canvas>
 </div>
 
+<div class="card" style="text-align:left; padding:14px 16px;">
+  <div class="label">Session Label (Optional filename prefix)</div>
+  <input id="sessionLabel" type="text" placeholder="e.g. P01_hypoxia" autocapitalize="none" autocorrect="off" />
+</div>
+
+<div id="statusBox" class="status-box"></div>
+
 <button id="connectBtn">Connect Nonin Oximeter</button>
-<button id="exportBtn">Export Session CSV</button>
+<button id="driveBtn">Save CSV to Google Drive</button>
+<button id="exportBtn">Export / Copy CSV (Fallback)</button>
+
+<div id="csvBox" class="card" style="display:none; text-align:left;">
+  <div id="exportStatus" class="label" style="margin-bottom:8px;">CSV Ready</div>
+  <button id="copyCsvBtn" class="inline-btn" style="background:var(--teal);">Copy CSV to Clipboard</button>
+  <textarea id="csvOutput" readonly rows="6"></textarea>
+</div>
+
+<details id="driveSetup">
+  <summary>Google Drive Setup</summary>
+  <div style="margin-top:12px;">
+    <div class="label">Apps Script Web App URL (ends in /exec)</div>
+    <input id="scriptUrlInput" type="text" placeholder="https://script.google.com/macros/s/.../exec" autocapitalize="none" autocorrect="off" spellcheck="false" />
+
+    <div class="label">Secret Key (must match SECRET_KEY in script)</div>
+    <input id="secretInput" type="text" placeholder="your-secret-key" autocapitalize="none" autocorrect="off" spellcheck="false" />
+
+    <div class="label">Google Drive Folder Path (supports subfolders)</div>
+    <input id="folderInput" type="text" placeholder="Nonin_SpO2" autocapitalize="none" autocorrect="off" />
+
+    <button id="saveConfigBtn" class="inline-btn" style="background:#334155;">Save Google Drive Settings</button>
+    <button id="testConnBtn" class="inline-btn" style="background:var(--gdrive);">Test Google Drive Connection</button>
+  </div>
+</details>
+
+<button id="clearBtn">Clear Recorded Session</button>
 
 <script>
+// ========================
+// CONFIGURATION
+// ========================
 const NONIN_SERVICE = '46a970e0-0d5f-11e2-8b5e-0002a5d5c51b';
 const NONIN_OXIMETRY_CHAR = '0aad7ea0-0d60-11e2-8e3c-0002a5d5c51b';
 
 const WINDOW_MS = 60_000;      // 60 seconds
 const MAX_DELTA = 4;           // <= 4 percentage points change
-const MAX_GAP_MS = 3_500;      // Reset stability if signal drops > 3.5s
+const MAX_GAP_MS = 3_500;      // Reset 60s stability window if signal drops > 3.5s
 
-let windowSamples = [];        // { t, spo2 }
-let allRows = [['timestamp_iso', 'spo2', 'pulse_rate', 'spread_60s', 'is_stable']];
+// Optional: hardcode these if your repo is private or you don't want to type them on mobile
+const DEFAULT_SCRIPT_URL = '';
+const DEFAULT_SECRET = '';
+const DEFAULT_FOLDER = 'Nonin_SpO2';
+
+const STORAGE_KEYS = {
+  rows: 'nonin_session_rows_v1',
+  label: 'nonin_session_label_v1',
+  scriptUrl: 'nonin_gd_script_url_v1',
+  secret: 'nonin_gd_secret_v1',
+  folder: 'nonin_gd_folder_v1'
+};
+
+// ========================
+// STATE & DOM ELEMENTS
+// ========================
+const CSV_HEADER = ['timestamp_iso', 'spo2', 'pulse_rate', 'spread_60s', 'is_stable'];
+let windowSamples = [];
+let allRows = [CSV_HEADER];
 let lastValidTime = 0;
+let clearConfirmTimer = null;
 
 const spo2El = document.getElementById('spo2');
 const prEl = document.getElementById('pr');
 const spreadEl = document.getElementById('spread');
+const rowCountEl = document.getElementById('rowCount');
 const badgeEl = document.getElementById('stabilityBadge');
 const canvas = document.getElementById('chart');
 const ctx = canvas.getContext('2d');
+const statusBox = document.getElementById('statusBox');
+const sessionLabelInput = document.getElementById('sessionLabel');
+const scriptUrlInput = document.getElementById('scriptUrlInput');
+const secretInput = document.getElementById('secretInput');
+const folderInput = document.getElementById('folderInput');
+const driveBtn = document.getElementById('driveBtn');
+const driveSetup = document.getElementById('driveSetup');
+const csvBox = document.getElementById('csvBox');
+const csvOutput = document.getElementById('csvOutput');
+const exportStatus = document.getElementById('exportStatus');
+const clearBtn = document.getElementById('clearBtn');
 
+// ========================
+// HELPERS & PERSISTENCE
+// ========================
+function showStatus(message, color = '#0f9d58') {
+  statusBox.textContent = message;
+  statusBox.style.borderLeftColor = color;
+  statusBox.style.display = 'block';
+}
+
+function lsGet(key, fallback = '') {
+  try { return localStorage.getItem(key) ?? fallback; } catch (_) { return fallback; }
+}
+
+function lsSet(key, val) {
+  try { localStorage.setItem(key, val); } catch (_) {}
+}
+
+function lsRemove(key) {
+  try { localStorage.removeItem(key); } catch (_) {}
+}
+
+function getScriptUrl() {
+  return (scriptUrlInput.value || lsGet(STORAGE_KEYS.scriptUrl) || DEFAULT_SCRIPT_URL).trim();
+}
+
+function getSecret() {
+  return (secretInput.value || lsGet(STORAGE_KEYS.secret) || DEFAULT_SECRET).trim();
+}
+
+function getFolderPath() {
+  return (folderInput.value || lsGet(STORAGE_KEYS.folder) || DEFAULT_FOLDER).trim().replace(/^\/+|\/+$/g, '');
+}
+
+function saveSessionToStorage() {
+  lsSet(STORAGE_KEYS.rows, JSON.stringify(allRows));
+  lsSet(STORAGE_KEYS.label, sessionLabelInput.value.trim());
+}
+
+function loadSessionFromStorage() {
+  try {
+    const saved = JSON.parse(lsGet(STORAGE_KEYS.rows, 'null'));
+    if (Array.isArray(saved) && saved.length >= 1) {
+      allRows = saved;
+    }
+  } catch (_) {}
+  sessionLabelInput.value = lsGet(STORAGE_KEYS.label, '');
+  rowCountEl.textContent = Math.max(0, allRows.length - 1);
+}
+
+function buildFilename() {
+  const rawLabel = sessionLabelInput.value.trim().replace(/[^a-zA-Z0-9_-]+/g, '_');
+  const stamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+  return rawLabel ? `${rawLabel}_spo2_${stamp}.csv` : `nonin_spo2_${stamp}.csv`;
+}
+
+function buildCsvString() {
+  return allRows.map(r => r.join(',')).join('\n');
+}
+
+// ========================
+// NONIN BLE STREAMING
+// ========================
 document.getElementById('connectBtn').addEventListener('click', async () => {
   try {
+    if (!navigator.bluetooth) {
+      showStatus('Web Bluetooth not available. Open this page in Bluefy (iOS) or Chrome/Edge (desktop).', '#b91c1c');
+      return;
+    }
     badgeEl.textContent = 'Scanning...';
     const device = await navigator.bluetooth.requestDevice({
       filters: [{ services: [NONIN_SERVICE] }],
@@ -78,7 +358,8 @@ document.getElementById('connectBtn').addEventListener('click', async () => {
     badgeEl.textContent = 'Connected — collecting 60s window...';
 
     device.addEventListener('gattserverdisconnected', () => {
-      badgeEl.textContent = 'Disconnected';
+      saveSessionToStorage();
+      badgeEl.textContent = 'Disconnected (session auto-saved)';
       badgeEl.className = 'pill';
       spo2El.className = 'invalid';
     });
@@ -112,14 +393,12 @@ function handlePacket(event) {
     return;
   }
 
-  // If there was a gap > MAX_GAP_MS, restart the 60s stability buffer
   if (lastValidTime && (now - lastValidTime > MAX_GAP_MS)) {
     windowSamples = [];
   }
   lastValidTime = now;
 
   windowSamples.push({ t: now, spo2 });
-  // Prune samples older than 60s
   const cutoff = now - WINDOW_MS;
   while (windowSamples.length > 0 && windowSamples[0].t < cutoff) {
     windowSamples.shift();
@@ -127,9 +406,7 @@ function handlePacket(event) {
 
   const spanMs = windowSamples[windowSamples.length - 1].t - windowSamples[0].t;
   const values = windowSamples.map(s => s.spo2);
-  const minVal = Math.min(...values);
-  const maxVal = Math.max(...values);
-  const spread = maxVal - minVal;
+  const spread = Math.max(...values) - Math.min(...values);
 
   const hasFullWindow = spanMs >= (WINDOW_MS - 1500) && windowSamples.length >= 50;
   const isStable = hasFullWindow && spread <= MAX_DELTA;
@@ -151,6 +428,10 @@ function handlePacket(event) {
   }
 
   allRows.push([new Date(now).toISOString(), spo2, validPr ? pr : '', spread, isStable ? 1 : 0]);
+  const count = allRows.length - 1;
+  rowCountEl.textContent = count;
+
+  if (count % 5 === 0) saveSessionToStorage();
   drawChart(isStable);
 }
 
@@ -159,8 +440,9 @@ function drawChart(isStable) {
   if (windowSamples.length < 2) return;
 
   const now = windowSamples[windowSamples.length - 1].t;
-  const minY = Math.max(50, Math.min(...windowSamples.map(s => s.spo2)) - 3);
-  const maxY = Math.min(100, Math.max(...windowSamples.map(s => s.spo2)) + 2);
+  const vals = windowSamples.map(s => s.spo2);
+  const minY = Math.max(50, Math.min(...vals) - 3);
+  const maxY = Math.min(100, Math.max(...vals) + 2);
   const rangeY = Math.max(5, maxY - minY);
 
   ctx.strokeStyle = isStable ? '#22c55e' : '#38bdf8';
@@ -175,14 +457,208 @@ function drawChart(isStable) {
   ctx.stroke();
 }
 
-document.getElementById('exportBtn').addEventListener('click', () => {
-  const csv = allRows.map(r => r.join(',')).join('\n');
-  const blob = new Blob([csv], { type: 'text/csv' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `nonin_spo2_${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.csv`;
-  a.click();
+// ========================
+// GOOGLE DRIVE UPLOAD (VIA APPS SCRIPT)
+// ========================
+function parseAppsScriptResponse(text) {
+  const trimmed = text.trim();
+  if (trimmed.startsWith('<')) {
+    throw new Error('Got HTML instead of JSON. Make sure your Apps Script deployment has "Who has access" set to "Anyone" and the URL ends in /exec.');
+  }
+  return JSON.parse(trimmed);
+}
+
+async function testGoogleDriveConnection() {
+  const url = getScriptUrl();
+  if (!url || !url.endsWith('/exec')) {
+    driveSetup.open = true;
+    showStatus('Paste your Apps Script Web App URL (ending in /exec) first.', '#f59e0b');
+    return;
+  }
+
+  showStatus('Testing Google Drive connection...', '#38bdf8');
+  try {
+    const testUrl = `${url}?secret=${encodeURIComponent(getSecret())}`;
+    const resp = await fetch(testUrl, { method: 'GET', redirect: 'follow' });
+    const data = parseAppsScriptResponse(await resp.text());
+    if (!data.ok) throw new Error(data.error || 'Unknown error');
+    showStatus('Connected! Google Drive uploader is ready.', '#22c55e');
+  } catch (err) {
+    showStatus(`Connection test failed: ${err.message}`, '#b91c1c');
+  }
+}
+
+async function uploadCsvToGoogleDrive() {
+  if (allRows.length <= 1) {
+    showStatus('No samples recorded yet — connect and collect data before uploading.', '#f59e0b');
+    return;
+  }
+
+  const url = getScriptUrl();
+  if (!url || !url.endsWith('/exec')) {
+    driveSetup.open = true;
+    showStatus('Open "Google Drive Setup" below and paste your Apps Script /exec URL first.', '#f59e0b');
+    return;
+  }
+
+  saveSessionToStorage();
+  const filename = buildFilename();
+  const folder = getFolderPath();
+
+  driveBtn.disabled = true;
+  driveBtn.textContent = 'Saving to Google Drive...';
+
+  try {
+    const resp = await fetch(url, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        secret: getSecret(),
+        folder,
+        filename,
+        csv: buildCsvString()
+      })
+    });
+
+    const data = parseAppsScriptResponse(await resp.text());
+    if (!data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+
+    showStatus(`Saved ${allRows.length - 1} rows to Google Drive: /${data.folder}/${data.filename}`, '#22c55e');
+  } catch (err) {
+    showStatus(`Google Drive upload failed: ${err.message}. Your data is still saved locally — use Export / Copy CSV below.`, '#b91c1c');
+  } finally {
+    driveBtn.disabled = false;
+    driveBtn.textContent = 'Save CSV to Google Drive';
+  }
+}
+
+// ========================
+// FALLBACK EXPORT (BLUEFY + DESKTOP)
+// ========================
+async function copyCsvText(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (_) {}
+
+  csvOutput.value = text;
+  csvBox.style.display = 'block';
+  csvOutput.focus();
+  csvOutput.select();
+  csvOutput.setSelectionRange(0, text.length);
+  try { return document.execCommand('copy'); } catch (_) { return false; }
+}
+
+document.getElementById('exportBtn').addEventListener('click', async () => {
+  if (allRows.length <= 1) {
+    exportStatus.textContent = 'No samples recorded yet — connect and collect data first.';
+    csvBox.style.display = 'block';
+    return;
+  }
+
+  const csv = buildCsvString();
+  const filename = buildFilename();
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  csvOutput.value = csv;
+
+  if (navigator.share) {
+    try {
+      const file = new File([csv], filename, { type: 'text/csv' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: filename });
+        exportStatus.textContent = `Shared ${filename}`;
+        return;
+      }
+      await navigator.share({ title: filename, text: csv });
+      exportStatus.textContent = 'Opened Share Sheet.';
+      return;
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+    }
+  }
+
+  if (!isIOS) {
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return;
+  }
+
+  csvBox.style.display = 'block';
+  const copied = await copyCsvText(csv);
+  exportStatus.textContent = copied
+    ? `Copied ${allRows.length - 1} rows to clipboard.`
+    : 'Tap Copy CSV above, or select all text below.';
 });
+
+document.getElementById('copyCsvBtn').addEventListener('click', async () => {
+  const copied = await copyCsvText(csvOutput.value);
+  exportStatus.textContent = copied
+    ? `Copied ${allRows.length - 1} rows to clipboard.`
+    : 'Tap inside the box below, choose Select All, then Copy.';
+});
+
+// ========================
+// BUTTON EVENTS & INIT
+// ========================
+driveBtn.addEventListener('click', uploadCsvToGoogleDrive);
+document.getElementById('testConnBtn').addEventListener('click', testGoogleDriveConnection);
+
+document.getElementById('saveConfigBtn').addEventListener('click', () => {
+  lsSet(STORAGE_KEYS.scriptUrl, scriptUrlInput.value.trim());
+  lsSet(STORAGE_KEYS.secret, secretInput.value.trim());
+  lsSet(STORAGE_KEYS.folder, folderInput.value.trim() || DEFAULT_FOLDER);
+  showStatus('Google Drive settings saved on this device.', '#22c55e');
+});
+
+sessionLabelInput.addEventListener('input', () => {
+  lsSet(STORAGE_KEYS.label, sessionLabelInput.value.trim());
+});
+
+clearBtn.addEventListener('click', () => {
+  if (!clearBtn.classList.contains('confirm')) {
+    clearBtn.classList.add('confirm');
+    clearBtn.textContent = 'Tap again to erase recorded rows';
+    clearConfirmTimer = setTimeout(() => {
+      clearBtn.classList.remove('confirm');
+      clearBtn.textContent = 'Clear Recorded Session';
+    }, 3500);
+    return;
+  }
+  clearTimeout(clearConfirmTimer);
+  clearBtn.classList.remove('confirm');
+  clearBtn.textContent = 'Clear Recorded Session';
+  allRows = [CSV_HEADER];
+  windowSamples = [];
+  lastValidTime = 0;
+  lsRemove(STORAGE_KEYS.rows);
+  rowCountEl.textContent = '0';
+  spreadEl.textContent = '--';
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  csvBox.style.display = 'none';
+  showStatus('Recorded session cleared.', '#94a3b8');
+});
+
+window.addEventListener('pagehide', saveSessionToStorage);
+
+// Initialize on load
+(function init() {
+  scriptUrlInput.value = lsGet(STORAGE_KEYS.scriptUrl, DEFAULT_SCRIPT_URL);
+  secretInput.value = lsGet(STORAGE_KEYS.secret, DEFAULT_SECRET);
+  folderInput.value = lsGet(STORAGE_KEYS.folder, DEFAULT_FOLDER);
+  loadSessionFromStorage();
+})();
 </script>
 </body>
 </html>
