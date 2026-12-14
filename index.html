@@ -252,7 +252,7 @@
 <body>
 
 <header>
-  <div class="brand">OxHRV Monitor <span class="small">v1.5</span></div>
+  <div class="brand">OxHRV Monitor <span class="small">v1.6</span></div>
   <div class="header-right">
     <span class="pill"><span id="hdr-ox-dot" class="dot"></span>WristOx</span>
     <span class="pill"><span id="hdr-h10-dot" class="dot"></span>H10</span>
@@ -297,6 +297,13 @@
       <div class="field">
         <label for="inp-day">Day</label>
         <input id="inp-day" type="text" placeholder="e.g. Day1" autocomplete="off" />
+      </div>
+      <div class="sensor-row" style="margin-top:4px;margin-bottom:10px;">
+        <label class="checkbox-label" style="font-size:14px;">
+          <input type="checkbox" id="chk-round-5s" checked />
+          Round event time to nearest 5 s
+        </label>
+        <div class="small" style="margin-top:4px;">When unchecked, events record the exact second you tap Event.</div>
       </div>
       <div class="small mono" id="setup-preview">Files: id_protocol_day_ppg.csv, _spo2.csv, _rr.csv</div>
     </div>
@@ -502,14 +509,15 @@
   </div>
 </div>
 
-<!-- MODAL: EVENT (TIME FROM START) -->
+<!-- MODAL: EVENT (TIME FROM START + R-SAFE CSV PREVIEW) -->
 <div id="modal-event" class="modal-backdrop">
   <div class="modal">
     <h2 id="event-modal-title">Event A</h2>
     <p class="small mono" id="event-captured-info" style="margin-top:0;"></p>
     <div class="field">
       <label for="inp-event-name">Event Name</label>
-      <input id="inp-event-name" type="text" placeholder="e.g. Baseline, Hypoxia Start..." autocomplete="off" />
+      <input id="inp-event-name" type="text" placeholder="e.g. baseline, hypoxia_start..." autocomplete="off" />
+      <span class="small mono" id="event-r-preview">CSV value: event_A</span>
     </div>
     <div class="field">
       <label for="inp-event-time">Time from Start (MM:SS or HH:MM:SS — editable)</label>
@@ -590,7 +598,7 @@ const state = {
     recentRRs: []
   },
   sim: { active: false, timers: [] },
-  meta: { id: '', protocol: '', day: '', prefix: 'id_protocol_day' },
+  meta: { id: '', protocol: '', day: '', prefix: 'id_protocol_day', round5s: true },
   arming: false,
   scheduledStartMs: 0,
   recording: false,
@@ -649,6 +657,22 @@ function openModal(id) { $(id).classList.add('open'); }
 function closeModal(id) { $(id).classList.remove('open'); }
 function sanitize(s) {
   return (s || '').trim().replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'NA';
+}
+function formatEventForR(letter, name) {
+  const clean = (name || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  if (!clean) return `event_${letter}`;
+  return `${letter}_${clean}`;
+}
+function getEventTag(ev) {
+  if (ev.rTag) return ev.rTag;
+  const rawName = (ev.name && ev.name !== `Event ${ev.letter}`) ? ev.name : '';
+  return formatEventForR(ev.letter, rawName);
 }
 function fmtClockHMS(ms) {
   const d = new Date(ms);
@@ -1473,7 +1497,7 @@ function updateTimers() {
       const lastEv = state.events[state.events.length - 1];
       const sinceSec = (now - lastEv.t) / 1000;
       $('chrono-event').textContent = sinceSec < 0 ? fmtDur(Math.floor(sinceSec)) : fmtDur(sinceSec);
-      $('chrono-event-sub').textContent = `${lastEv.letter}: ${lastEv.name} (${fmtDur(lastEv.elapsed)})`;
+      $('chrono-event-sub').textContent = `${getEventTag(lastEv)} (${fmtDur(lastEv.elapsed)})`;
       $('chrono-event-box').classList.add('ev-active');
     } else {
       $('chrono-event').textContent = '--:--';
@@ -1597,20 +1621,28 @@ function cancelArmedStop() {
   showToast('Stop cancelled');
 }
 
+function updateEventRPreview() {
+  if (!state.pendingEvent) return;
+  const tag = formatEventForR(state.pendingEvent.letter, $('inp-event-name').value);
+  $('event-r-preview').textContent = `CSV value: ${tag}`;
+}
+
 function openEventPopup() {
   if (!state.recording) return;
   const tapMs = Date.now();
   const rawElapsedSec = Math.max(0, Math.floor((tapMs - state.recStartMs) / 1000));
-  const roundedElapsedSec = roundSecToNearest5(rawElapsedSec);
-  const roundedMs = state.recStartMs + roundedElapsedSec * 1000;
+  const useRound = Boolean(state.meta.round5s);
+  const targetSec = useRound ? roundSecToNearest5(rawElapsedSec) : rawElapsedSec;
   const letter = eventLetter(state.events.length);
-  state.pendingEvent = { letter, rawElapsedSec, roundedElapsedSec, roundedMs };
+  state.pendingEvent = { letter, rawElapsedSec, targetSec };
 
   $('event-modal-title').textContent = `Event ${letter}`;
-  $('event-captured-info').textContent =
-    `Clicked at ${fmtDur(rawElapsedSec)} → Rounded to ${fmtDur(roundedElapsedSec)} (${roundedElapsedSec} s from start)`;
+  $('event-captured-info').textContent = useRound
+    ? `Tapped at ${fmtDur(rawElapsedSec)} → Rounded to ${fmtDur(targetSec)} (${targetSec} s)`
+    : `Exact time at tap: ${fmtDur(rawElapsedSec)} (${rawElapsedSec} s)`;
   $('inp-event-name').value = '';
-  $('inp-event-time').value = fmtDur(roundedElapsedSec);
+  $('inp-event-time').value = fmtDur(targetSec);
+  updateEventRPreview();
   openModal('modal-event');
   setTimeout(() => $('inp-event-name').focus(), 120);
 }
@@ -1618,21 +1650,23 @@ function openEventPopup() {
 function savePendingEvent() {
   if (!state.pendingEvent) return;
   const p = state.pendingEvent;
-  const name = $('inp-event-name').value.trim() || `Event ${p.letter}`;
+  const rawName = $('inp-event-name').value.trim();
+  const rTag = formatEventForR(p.letter, rawName);
 
   const parsedSec = parseElapsedToSec($('inp-event-time').value);
-  const finalElapsed = !isNaN(parsedSec) ? Math.max(0, parsedSec) : p.roundedElapsedSec;
+  const finalElapsed = !isNaN(parsedSec) ? Math.max(0, parsedSec) : p.targetSec;
   const finalMs = Math.round(state.recStartMs + finalElapsed * 1000);
 
-  const evObj = { letter: p.letter, name, t: finalMs, elapsed: finalElapsed };
+  const evObj = { letter: p.letter, name: rawName, rTag, t: finalMs, elapsed: finalElapsed };
   state.events.push(evObj);
   state.pendingEvent = null;
   renderEventChips();
   updateTimers();
   closeModal('modal-event');
-  showToast(`Saved Event ${evObj.letter} at ${fmtDur(evObj.elapsed)}`);
+  showToast(`Saved ${evObj.rTag} at ${fmtDur(evObj.elapsed)}`);
 }
 
+$('inp-event-name').addEventListener('input', updateEventRPreview);
 $('btn-save-event').addEventListener('click', savePendingEvent);
 $('inp-event-name').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') savePendingEvent();
@@ -1642,7 +1676,7 @@ function renderEventChips() {
   $('events-count').textContent = `Ev:${state.events.length}`;
   $('events-panel').style.display = state.events.length ? 'flex' : 'none';
   $('events-chips').innerHTML = state.events.map(e =>
-    `<span class="event-chip"><strong>${e.letter}</strong> ${e.name} <span class="mono small">${fmtDur(e.elapsed)}</span></span>`
+    `<span class="event-chip"><strong>${getEventTag(e)}</strong> <span class="mono small">${fmtDur(e.elapsed)}</span></span>`
   ).join('');
   const scroller = $('events-chips');
   scroller.scrollLeft = scroller.scrollWidth;
@@ -1703,7 +1737,7 @@ async function finalizeRecording(stopMs) {
   openSaveModal(session);
 }
 
-// ==================== CSV BUILDERS (2-COLUMN SCHEMAS) ====================
+// ==================== CSV BUILDERS (2-COLUMN R-FRIENDLY SCHEMAS) ====================
 function mapEventsToNearest(rows, events, maxDiffMs) {
   const map = new Map();
   const unmapped = [];
@@ -1715,9 +1749,9 @@ function mapEventsToNearest(rows, events, maxDiffMs) {
       const diff = Math.abs(rows[i].t - ev.t);
       if (diff < bestDiff) { bestDiff = diff; bestIdx = i; }
     }
-    const tag = `Event ${ev.letter}: ${ev.name}`;
+    const tag = getEventTag(ev);
     if (bestIdx >= 0 && bestDiff <= maxDiffMs) {
-      map.set(bestIdx, map.has(bestIdx) ? `${map.get(bestIdx)} | ${tag}` : tag);
+      map.set(bestIdx, map.has(bestIdx) ? `${map.get(bestIdx)};${tag}` : tag);
     } else {
       unmapped.push(ev);
     }
@@ -1733,7 +1767,7 @@ function buildCSVs(sess) {
     ppgLines.push(`${csvCell(val)},${csvCell(ppgMap.map.get(i) || '')}`);
   });
   ppgMap.unmapped.forEach(ev => {
-    ppgLines.push(`,${csvCell(`Event ${ev.letter}: ${ev.name}`)}`);
+    ppgLines.push(`,${csvCell(getEventTag(ev))}`);
   });
 
   const spo2Map = mapEventsToNearest(sess.spo2, sess.events, 3000);
@@ -1742,7 +1776,7 @@ function buildCSVs(sess) {
     spo2Lines.push(`${csvCell(r.spo2 ?? '')},${csvCell(spo2Map.map.get(i) || '')}`);
   });
   spo2Map.unmapped.forEach(ev => {
-    spo2Lines.push(`,${csvCell(`Event ${ev.letter}: ${ev.name}`)}`);
+    spo2Lines.push(`,${csvCell(getEventTag(ev))}`);
   });
 
   const h10Rows = sess.rr
@@ -1754,7 +1788,7 @@ function buildCSVs(sess) {
     rrLines.push(`${csvCell(r.ms)},${csvCell(rrMap.map.get(i) || '')}`);
   });
   rrMap.unmapped.forEach(ev => {
-    rrLines.push(`,${csvCell(`Event ${ev.letter}: ${ev.name}`)}`);
+    rrLines.push(`,${csvCell(getEventTag(ev))}`);
   });
 
   return {
@@ -1900,7 +1934,8 @@ $('btn-to-reading').addEventListener('click', () => {
   const id = sanitize($('inp-id').value);
   const protocol = sanitize($('inp-protocol').value);
   const day = sanitize($('inp-day').value);
-  state.meta = { id, protocol, day, prefix: `${id}_${protocol}_${day}` };
+  const round5s = $('chk-round-5s').checked;
+  state.meta = { id, protocol, day, prefix: `${id}_${protocol}_${day}`, round5s };
   $('events-panel').style.display = 'none';
   $('chrono-session').textContent = '00:00';
   $('chrono-session-sub').textContent = 'Starts at next :00';
