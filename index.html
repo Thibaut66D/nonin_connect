@@ -147,13 +147,15 @@
   details summary { cursor: pointer; color: var(--blue); font-size: 13px; font-weight: 600; margin-top: 8px; }
   pre.hexlog {
     background: #080d14; border: 1px solid var(--border); border-radius: 8px;
-    padding: 8px; font-size: 11px; overflow-x: auto; max-height: 140px; color: #93c5fd;
+    padding: 8px; font-size: 11px; overflow-x: auto; max-height: 150px; color: #93c5fd;
+    white-space: pre-wrap; word-break: break-word; margin: 6px 0 0;
   }
   .toast {
     position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
     background: #1e293b; border: 1px solid var(--blue); color: var(--text);
     padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
     z-index: 100; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    max-width: 92vw; text-align: center;
   }
   .toast.show { display: block; }
 </style>
@@ -161,7 +163,7 @@
 <body>
 
 <header>
-  <div class="brand">OxHRV Monitor</div>
+  <div class="brand">OxHRV Monitor <span class="small">v1.1</span></div>
   <div class="header-right">
     <span class="pill"><span id="hdr-ox-dot" class="dot"></span>WristOx</span>
     <span class="pill"><span id="hdr-h10-dot" class="dot"></span>H10</span>
@@ -345,7 +347,7 @@
       </div>
     </div>
 
-    <!-- Simulator toggle for testing without hardware -->
+    <!-- Simulator toggle -->
     <div class="sensor-row">
       <div class="row">
         <label class="checkbox-label">
@@ -356,12 +358,21 @@
       <div class="small" style="margin-top:4px;">Generates synthetic 75 Hz PPG, 1 Hz SpO₂, PIT, and Polar H10 R-R streams.</div>
     </div>
 
-    <!-- Advanced BLE Inspector -->
+    <!-- Live BLE Connection Log (always visible for quick troubleshooting) -->
+    <div class="sensor-row">
+      <div class="row">
+        <span class="small" style="font-weight:700;">BLE Connection Log</span>
+        <button class="btn btn-secondary btn-sm" style="padding:3px 8px;font-size:11px;" onclick="$('gatt-log').textContent='Ready.'">Clear</button>
+      </div>
+      <pre id="gatt-log" class="hexlog">Ready. Tap Connect WristOx or Connect H10.</pre>
+    </div>
+
+    <!-- Advanced BLE UUIDs -->
     <details>
-      <summary>Advanced: WristOx UUIDs, Control Point &amp; GATT Inspector</summary>
+      <summary>Advanced: WristOx UUIDs &amp; Control Point</summary>
       <div style="margin-top:10px;">
         <div class="field">
-          <label>PPG Characteristic UUID (auto-detected if blank)</label>
+          <label>PPG Characteristic UUID</label>
           <input id="cfg-ppg-uuid" type="text" value="ec0a8f24-4d24-11e7-b114-b2f933d5fe66" />
         </div>
         <div class="field">
@@ -372,8 +383,6 @@
           <label>Set Date/Time Control Point Opcode (hex)</label>
           <input id="cfg-time-op" type="text" value="0x61" />
         </div>
-        <div class="small">Discovered Characteristics &amp; Last Raw Packets:</div>
-        <pre id="gatt-log" class="hexlog">Connect WristOx to inspect characteristics...</pre>
       </div>
     </details>
   </div>
@@ -445,7 +454,7 @@
 <div id="toast" class="toast"></div>
 
 <script>
-// ==================== CONSTANTS & UUIDS ====================
+// ==================== CONSTANTS & FULL 128-BIT UUID STRINGS (Bluefy-safe) ====================
 const NONIN_SERVICE   = '46a970e0-0d5f-11e2-8b5e-0002a5d5c51b';
 const NONIN_OXIMETRY  = '0aad7ea0-0d60-11e2-8e3c-0002a5d5c51b';
 const NONIN_CTRL_PT   = '1447af80-0d60-11e2-88b6-0002a5d5c51b';
@@ -454,12 +463,10 @@ const NONIN_PPG_ALTS  = [
   'ec0a8f24-4d24-11e7-b114-b2f933d5fe66',
   'ec0a883a-4d24-11e7-b114-b2f933d5fe66'
 ];
-const CTS_SERVICE     = 0x1805;
-const CTS_CHAR        = 0x2a2b;
-const HR_SERVICE      = 0x180d;
-const HR_MEAS_CHAR    = 0x2a37;
-const BAT_SERVICE     = 0x180f;
-const BAT_LEVEL_CHAR  = 0x2a19;
+const CTS_SERVICE     = '00001805-0000-1000-8000-00805f9b34fb';
+const CTS_CHAR        = '00002a2b-0000-1000-8000-00805f9b34fb';
+const HR_SERVICE      = '0000180d-0000-1000-8000-00805f9b34fb';
+const HR_MEAS_CHAR    = '00002a37-0000-1000-8000-00805f9b34fb';
 
 // ==================== APP STATE ====================
 const state = {
@@ -479,22 +486,42 @@ const state = {
   recording: false,
   recStartMs: 0,
   wakeLock: null,
-  // Live 60s rolling buffers for rendering
-  livePpg: [],    // { t, v }
-  liveSpo2: [],   // { t, spo2, hr }
-  liveRR: [],     // { t, rr, good }
-  // Current recording arrays
-  recPpg: [],     // { t, v, seq, idx }
-  recSpo2: [],    // { t, spo2, hr, pai, batV, statusHex, q }
-  recRR: [],      // { t, src, ms, hr, q }
-  events: [],     // { letter, name, t, elapsed }
+  livePpg: [],
+  liveSpo2: [],
+  liveRR: [],
+  recPpg: [],
+  recSpo2: [],
+  recRR: [],
+  events: [],
   pendingEvent: null,
   activeExportSession: null
 };
 
 // ==================== HELPERS ====================
 const $ = (id) => document.getElementById(id);
-function showToast(msg, ms = 2600) {
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+function formatErr(err) {
+  if (err == null) return 'Empty rejection (check iOS Bluetooth permission for Bluefy)';
+  if (typeof err === 'string') return err;
+  if (err.message) return `${err.name ? err.name + ': ' : ''}${err.message}`;
+  try {
+    const s = JSON.stringify(err);
+    return s && s !== '{}' ? s : String(err);
+  } catch (_) {
+    return String(err);
+  }
+}
+function isCancelErr(err) {
+  const s = formatErr(err).toLowerCase();
+  return (err && err.name === 'NotFoundError') || s.includes('cancel') || s.includes('user aborted');
+}
+function normUuid(u) {
+  const s = String(u || '').toLowerCase().trim();
+  if (/^[0-9a-f]{4}$/.test(s)) return `0000${s}-0000-1000-8000-00805f9b34fb`;
+  return s;
+}
+function showToast(msg, ms = 3200) {
   const el = $('toast');
   el.textContent = msg;
   el.classList.add('show');
@@ -530,15 +557,18 @@ function eventLetter(idx) {
   return out;
 }
 function toHex(dv) {
-  return Array.from(new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength))
-    .map(b => b.toString(16).padStart(2, '0')).join(' ');
+  const bytes = dv instanceof DataView
+    ? new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength)
+    : new Uint8Array(dv.buffer || dv);
+  return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join(' ');
 }
 function logGatt(line) {
   const el = $('gatt-log');
-  const lines = (el.textContent === 'Connect WristOx to inspect characteristics...' ? [] : el.textContent.split('\n'));
+  const lines = el.textContent.startsWith('Ready.') ? [] : el.textContent.split('\n');
   lines.push(line);
-  if (lines.length > 40) lines.splice(0, lines.length - 40);
+  if (lines.length > 50) lines.splice(0, lines.length - 50);
   el.textContent = lines.join('\n');
+  el.scrollTop = el.scrollHeight;
 }
 function median(arr) {
   if (!arr.length) return null;
@@ -588,99 +618,150 @@ async function refreshLogBadge() {
   try {
     const all = await getAllSessionsDB();
     $('log-count-badge').textContent = `(${all.length})`;
-  } catch (e) {}
+  } catch (_) {}
 }
 
 // ==================== BLE: NONIN WRISTOX2 3150 ====================
 async function connectWristOx() {
   if (state.ox.connected && state.ox.device) {
-    state.ox.device.gatt.disconnect();
+    try { state.ox.device.gatt.disconnect(); } catch (_) {}
+    onOxDisconnected();
     return;
   }
   if (!navigator.bluetooth) {
-    showToast('Web Bluetooth not supported here. Use Bluefy (iOS) or Chrome/Edge.');
+    showToast('Web Bluetooth not available. Open this URL in Bluefy (iOS) or Chrome/Edge.');
     return;
   }
+  let step = '1/4 Scanning';
   try {
+    logGatt('[WristOx] 1/4 Opening BLE picker...');
     const dev = await navigator.bluetooth.requestDevice({
-      filters: [
-        { services: [NONIN_SERVICE] },
-        { namePrefix: 'Nonin' },
-        { namePrefix: 'WristOx' }
-      ],
-      optionalServices: [NONIN_SERVICE, CTS_SERVICE, BAT_SERVICE]
+      acceptAllDevices: true,
+      optionalServices: [NONIN_SERVICE, CTS_SERVICE]
     });
     state.ox.device = dev;
     dev.addEventListener('gattserverdisconnected', onOxDisconnected);
+
+    step = '2/4 Connecting GATT';
+    logGatt(`[WristOx] 2/4 Connecting to ${dev.name || dev.id}...`);
     const server = await dev.gatt.connect();
     state.ox.server = server;
-    state.ox.connected = true;
-    $('gatt-log').textContent = `Connected: ${dev.name || 'WristOx'}`;
+    await sleep(250);
 
-    // Discover Nonin proprietary service
+    step = '3/4 Discovering Nonin service';
+    logGatt('[WristOx] 3/4 Getting Nonin service...');
     const svc = await server.getPrimaryService(NONIN_SERVICE);
-    const chars = await svc.getCharacteristics();
+    await sleep(200);
+
+    // Discover characteristics (with fallback for Bluefy)
     const charMap = {};
-    for (const c of chars) {
-      const u = c.uuid.toLowerCase();
-      charMap[u] = c;
-      const props = Object.keys(c.properties).filter(k => c.properties[k]).join(',');
-      logGatt(`CHAR ${u} [${props}]`);
+    try {
+      const chars = await svc.getCharacteristics();
+      for (const c of chars) {
+        const u = normUuid(c.uuid);
+        charMap[u] = c;
+        const props = c.properties
+          ? Object.keys(c.properties).filter(k => c.properties[k]).join(',')
+          : 'n/a';
+        logGatt(`  CHAR ${u} [${props}]`);
+      }
+    } catch (e) {
+      logGatt('[WristOx] getCharacteristics fallback: ' + formatErr(e));
     }
 
+    async function getChar(uuid) {
+      const u = normUuid(uuid);
+      if (charMap[u]) return charMap[u];
+      try {
+        const c = await svc.getCharacteristic(u);
+        charMap[u] = c;
+        return c;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    step = '4/4 Subscribing streams';
     // 1. Continuous Oximetry (1 Hz)
-    if (charMap[NONIN_OXIMETRY]) {
-      const oxChar = charMap[NONIN_OXIMETRY];
-      await oxChar.startNotifications();
+    const oxChar = await getChar(NONIN_OXIMETRY);
+    if (oxChar) {
       oxChar.addEventListener('characteristicvaluechanged', onOxOximetry);
+      await oxChar.startNotifications();
+      logGatt('[WristOx] Subscribed Oximetry (1 Hz)');
+      await sleep(200);
+    } else {
+      logGatt('[WristOx] Oximetry char not found');
     }
 
     // 2. Control Point (Set Date/Time)
-    if (charMap[NONIN_CTRL_PT]) {
-      state.ox.ctrlChar = charMap[NONIN_CTRL_PT];
+    const ctrlChar = await getChar(NONIN_CTRL_PT);
+    if (ctrlChar) {
+      state.ox.ctrlChar = ctrlChar;
       try {
-        await state.ox.ctrlChar.startNotifications();
-        state.ox.ctrlChar.addEventListener('characteristicvaluechanged', (ev) => {
+        ctrlChar.addEventListener('characteristicvaluechanged', (ev) => {
           const hx = toHex(ev.target.value);
-          logGatt(`CTRL RESP: ${hx}`);
+          logGatt(`[WristOx] CTRL RESP: ${hx}`);
           $('ox-time-feedback').textContent = `Control Point response: ${hx}`;
         });
-      } catch (e) { logGatt('CTRL notify skip: ' + e.message); }
+        await ctrlChar.startNotifications();
+        await sleep(200);
+      } catch (e) {
+        logGatt('[WristOx] CTRL notify skipped: ' + formatErr(e));
+      }
     }
 
-    // Check optional Standard Current Time Service
+    // Optional Standard Current Time Service
     try {
       const cts = await server.getPrimaryService(CTS_SERVICE);
       state.ox.ctsChar = await cts.getCharacteristic(CTS_CHAR);
-      logGatt('Found standard Current Time Service (0x1805)');
-    } catch (_) { state.ox.ctsChar = null; }
+      logGatt('[WristOx] Found Current Time Service (0x1805)');
+    } catch (_) {
+      state.ox.ctsChar = null;
+    }
 
     // 3. PIT (Pulse Interval Time)
-    const pitUuid = ($('cfg-pit-uuid').value || NONIN_PIT_DEF).trim().toLowerCase();
-    if (charMap[pitUuid]) {
-      await charMap[pitUuid].startNotifications();
-      charMap[pitUuid].addEventListener('characteristicvaluechanged', onOxPit);
-      logGatt(`Subscribed PIT: ${pitUuid}`);
+    const pitUuid = normUuid($('cfg-pit-uuid').value || NONIN_PIT_DEF);
+    const pitChar = await getChar(pitUuid);
+    if (pitChar) {
+      try {
+        pitChar.addEventListener('characteristicvaluechanged', onOxPit);
+        await pitChar.startNotifications();
+        logGatt('[WristOx] Subscribed PIT');
+        await sleep(200);
+      } catch (e) {
+        logGatt('[WristOx] PIT subscribe failed: ' + formatErr(e));
+      }
     } else {
-      logGatt(`PIT char (${pitUuid}) not found on this firmware.`);
+      logGatt('[WristOx] PIT char not advertised on this firmware');
     }
 
     // 4. PPG (75 Hz)
-    const cfgPpg = ($('cfg-ppg-uuid').value || '').trim().toLowerCase();
+    const cfgPpg = normUuid($('cfg-ppg-uuid').value || '');
     const ppgCandidates = [cfgPpg, ...NONIN_PPG_ALTS].filter(Boolean);
-    const foundPpg = ppgCandidates.find(u => charMap[u]);
-    if (foundPpg) {
-      await charMap[foundPpg].startNotifications();
-      charMap[foundPpg].addEventListener('characteristicvaluechanged', onOxPpg);
-      logGatt(`Subscribed PPG: ${foundPpg}`);
-    } else {
-      logGatt('PPG char not found on this firmware (check GATT list above).');
+    let ppgSub = false;
+    for (const u of ppgCandidates) {
+      const c = await getChar(u);
+      if (c) {
+        try {
+          c.addEventListener('characteristicvaluechanged', onOxPpg);
+          await c.startNotifications();
+          logGatt(`[WristOx] Subscribed PPG (${u})`);
+          ppgSub = true;
+          break;
+        } catch (e) {
+          logGatt(`[WristOx] PPG subscribe failed: ${formatErr(e)}`);
+        }
+      }
     }
+    if (!ppgSub) logGatt('[WristOx] PPG char not advertised on this firmware');
 
+    state.ox.connected = true;
     updateSensorUI();
     showToast('WristOx connected');
   } catch (err) {
-    if (err.name !== 'NotFoundError') showToast('WristOx error: ' + err.message);
+    const msg = formatErr(err);
+    logGatt(`[WristOx] Error at ${step}: ${msg}`);
+    if (!isCancelErr(err)) showToast(`WristOx (${step}): ${msg}`);
   }
 }
 
@@ -690,13 +771,13 @@ function onOxDisconnected() {
   state.ox.ctsChar = null;
   state.ox.quality = 'off';
   updateSensorUI();
-  showToast('WristOx disconnected');
+  logGatt('[WristOx] Disconnected');
 }
 
 function onOxOximetry(ev) {
   const dv = ev.target.value;
   const now = Date.now();
-  if (dv.byteLength < 10) return;
+  if (!dv || dv.byteLength < 10) return;
   const status = dv.getUint8(1);
   const batV = +(dv.getUint8(2) * 0.1).toFixed(1);
   const pai = +(dv.getUint16(3, false) * 0.01).toFixed(2);
@@ -729,15 +810,11 @@ function onOxOximetry(ev) {
 function onOxPpg(ev) {
   const dv = ev.target.value;
   const now = Date.now();
+  if (!dv) return;
   const len = dv.byteLength;
-  // Nonin 3150 OEM BLE sends 25 uint16 big-endian samples (50 bytes) per packet at 3 Hz -> 75 Hz
-  // Fallback handles any even-byte payload
   let offset = 0;
-  let seq = ++state.ox.ppgSeq;
-  if (len === 52 || len === 53) {
-    // Some Nonin packet headers include length/sequence prefix before 25x2-byte samples
-    offset = len - 50;
-  }
+  const seq = ++state.ox.ppgSeq;
+  if (len === 52 || len === 53) offset = len - 50;
   const count = Math.floor((len - offset) / 2);
   if (count <= 0) return;
 
@@ -757,19 +834,15 @@ function onOxPpg(ev) {
 function onOxPit(ev) {
   const dv = ev.target.value;
   const now = Date.now();
-  if (dv.byteLength < 2) return;
-  // Nonin PIT characteristic: 2-byte big-endian pulse interval (or multiple pairs)
-  // Ignore header byte if odd length
+  if (!dv || dv.byteLength < 2) return;
   const start = (dv.byteLength % 2 === 1) ? 1 : 0;
   for (let i = start; i + 1 < dv.byteLength; i += 2) {
     const raw = dv.getUint16(i, false);
     if (raw === 0 || raw === 0xffff) continue;
-    // Nonin PIT is reported in ms (typically 250-2000 ms)
-    const pitMs = raw;
-    state.ox.lastPit = pitMs;
+    state.ox.lastPit = raw;
     if (state.recording) {
-      const hrEst = pitMs > 0 ? +(60000 / pitMs).toFixed(1) : null;
-      state.recRR.push({ t: now, src: 'WristOx_PIT', ms: pitMs, hr: hrEst, q: state.ox.quality });
+      const hrEst = raw > 0 ? +(60000 / raw).toFixed(1) : null;
+      state.recRR.push({ t: now, src: 'WristOx_PIT', ms: raw, hr: hrEst, q: state.ox.quality });
     }
   }
 }
@@ -783,7 +856,6 @@ async function setWristOxDateTime() {
     return;
   }
   try {
-    // Option A: Standard BLE Current Time Service (0x1805 / 0x2A2B)
     if (state.ox.ctsChar) {
       const buf = new ArrayBuffer(10);
       const dv = new DataView(buf);
@@ -795,13 +867,12 @@ async function setWristOxDateTime() {
       dv.setUint8(6, now.getSeconds());
       dv.setUint8(7, now.getDay() === 0 ? 7 : now.getDay());
       dv.setUint8(8, 0);
-      dv.setUint8(9, 1); // Manual time update
+      dv.setUint8(9, 1);
       await state.ox.ctsChar.writeValue(buf);
       feedback.textContent = `Synced via Current Time Service: ${now.toLocaleString()}`;
       showToast('WristOx Date & Time updated');
       return;
     }
-    // Option B: Nonin Control Point (1447af80...)
     if (state.ox.ctrlChar) {
       const op = parseInt($('cfg-time-op').value || '0x61', 16) & 0xff;
       const yy = now.getFullYear() % 100;
@@ -815,49 +886,77 @@ async function setWristOxDateTime() {
         now.getSeconds()
       ]);
       await state.ox.ctrlChar.writeValue(payload);
-      const hx = toHex(new DataView(payload.buffer));
-      logGatt(`CTRL WRITE (DateTime): ${hx}`);
+      const hx = toHex(payload);
+      logGatt(`[WristOx] CTRL WRITE: ${hx}`);
       feedback.textContent = `Sent ${now.toLocaleString()} [${hx}]`;
       showToast('Date & Time sent to WristOx');
       return;
     }
     showToast('No Time/Control Point characteristic found on WristOx');
   } catch (err) {
-    feedback.textContent = 'Sync error: ' + err.message;
-    showToast('Set Date/Time failed: ' + err.message);
+    const msg = formatErr(err);
+    feedback.textContent = 'Sync error: ' + msg;
+    logGatt('[WristOx] Set Date/Time error: ' + msg);
+    showToast('Set Date/Time failed: ' + msg);
   }
 }
 
 // ==================== BLE: POLAR H10 ====================
 async function connectH10() {
   if (state.h10.connected && state.h10.device) {
-    state.h10.device.gatt.disconnect();
+    try { state.h10.device.gatt.disconnect(); } catch (_) {}
+    onH10Disconnected();
     return;
   }
   if (!navigator.bluetooth) {
-    showToast('Web Bluetooth not supported here. Use Bluefy (iOS) or Chrome/Edge.');
+    showToast('Web Bluetooth not available. Open this URL in Bluefy (iOS) or Chrome/Edge.');
     return;
   }
+  let step = '1/4 Scanning';
   try {
+    logGatt('[H10] 1/4 Opening BLE picker...');
     const dev = await navigator.bluetooth.requestDevice({
-      filters: [{ services: [HR_SERVICE] }, { namePrefix: 'Polar H10' }],
-      optionalServices: [HR_SERVICE, BAT_SERVICE]
+      acceptAllDevices: true,
+      optionalServices: [HR_SERVICE]
     });
     state.h10.device = dev;
     dev.addEventListener('gattserverdisconnected', onH10Disconnected);
+
+    step = '2/4 Connecting GATT';
+    logGatt(`[H10] 2/4 Connecting to ${dev.name || dev.id}...`);
     const server = await dev.gatt.connect();
     state.h10.server = server;
-    state.h10.connected = true;
+    await sleep(250);
 
-    const svc = await server.getPrimaryService(HR_SERVICE);
-    const hrChar = await svc.getCharacteristic(HR_MEAS_CHAR);
-    await hrChar.startNotifications();
+    step = '3/4 Getting Heart Rate service';
+    logGatt('[H10] 3/4 Getting Heart Rate service...');
+    let svc;
+    try {
+      svc = await server.getPrimaryService(HR_SERVICE);
+    } catch (_) {
+      svc = await server.getPrimaryService('heart_rate');
+    }
+    await sleep(200);
+
+    step = '4/4 Subscribing HR/R-R';
+    logGatt('[H10] 4/4 Subscribing HR & R-R...');
+    let hrChar;
+    try {
+      hrChar = await svc.getCharacteristic(HR_MEAS_CHAR);
+    } catch (_) {
+      hrChar = await svc.getCharacteristic('heart_rate_measurement');
+    }
     hrChar.addEventListener('characteristicvaluechanged', onH10Measurement);
+    await hrChar.startNotifications();
 
+    state.h10.connected = true;
+    logGatt('[H10] Connected & streaming!');
     updateSensorUI();
     showToast('Polar H10 connected');
   } catch (err) {
-    if (err.name !== 'NotFoundError') showToast('Polar H10 error: ' + err.message);
+    const msg = formatErr(err);
+    logGatt(`[H10] Error at ${step}: ${msg}`);
+    if (!isCancelErr(err)) showToast(`Polar H10 (${step}): ${msg}`);
   }
 }
 
@@ -866,11 +965,12 @@ function onH10Disconnected() {
   state.h10.quality = 'off';
   state.h10.contact = null;
   updateSensorUI();
-  showToast('Polar H10 disconnected');
+  logGatt('[H10] Disconnected');
 }
 
 function onH10Measurement(ev) {
   const dv = ev.target.value;
+  if (!dv || dv.byteLength < 2) return;
   const now = Date.now();
   state.h10.lastPacketMs = now;
   const flags = dv.getUint8(0);
@@ -898,12 +998,11 @@ function onH10Measurement(ev) {
   }
 
   if (rrs.length === 0) {
-    state.h10.quality = state.h10.contact ? 'poor' : 'poor';
+    state.h10.quality = 'poor';
     updateLiveReadouts();
     return;
   }
 
-  // Spread multiple RRs in the same 1 Hz BLE packet back by their own intervals
   let tCursor = now;
   const stamped = new Array(rrs.length);
   for (let i = rrs.length - 1; i >= 0; i--) {
@@ -952,7 +1051,6 @@ function toggleSimulator(on) {
   state.h10.connected = true;
   let phase = 0, beatTick = 0;
 
-  // 75 Hz PPG (3 packets/s of 25 samples)
   state.sim.timers.push(setInterval(() => {
     const now = Date.now();
     const dt = 1000 / 75;
@@ -968,7 +1066,6 @@ function toggleSimulator(on) {
     trimWindow(state.livePpg, now - 65000);
   }, 333));
 
-  // 1 Hz SpO2 + HR + PIT + Polar H10 RR
   state.sim.timers.push(setInterval(() => {
     const now = Date.now();
     beatTick++;
@@ -984,7 +1081,6 @@ function toggleSimulator(on) {
     state.ox.lastPit = pitMs;
     if (state.recording) state.recRR.push({ t: now, src: 'WristOx_PIT', ms: pitMs, hr, q: 'good' });
 
-    // Simulate occasional poor H10 contact/artifact every 18s to show orange vs blue
     const poor = (beatTick % 18 === 0);
     const rrMs = poor ? 1320 : +(60000 / hr + (Math.random() - 0.5) * 24).toFixed(2);
     state.h10.hr = hr; state.h10.lastRR = rrMs; state.h10.contact = !poor;
@@ -1017,8 +1113,8 @@ function updateSensorUI() {
 
   $('home-ox-status').textContent = oxOn ? `Connected (${oxName})` : 'Not connected';
   $('home-h10-status').textContent = h10On ? `Connected (${h10Name})` : 'Not connected';
-  $('param-ox-status').textContent = oxOn ? `Connected` : 'Disconnected';
-  $('param-h10-status').textContent = h10On ? `Connected` : 'Disconnected';
+  $('param-ox-status').textContent = oxOn ? 'Connected' : 'Disconnected';
+  $('param-h10-status').textContent = h10On ? 'Connected' : 'Disconnected';
 
   $('btn-connect-ox').textContent = oxOn && state.ox.device ? 'Disconnect' : 'Connect WristOx';
   $('btn-connect-h10').textContent = h10On && state.h10.device ? 'Disconnect' : 'Connect H10';
@@ -1027,7 +1123,6 @@ function updateSensorUI() {
 }
 
 function updateLiveReadouts() {
-  // WristOx
   $('val-spo2').textContent = state.ox.spo2 ?? '--';
   $('val-ox-hr').textContent = state.ox.hr ?? '--';
   $('val-ppg-rate').textContent = `${state.ox.ppgHz} Hz · PIT: ${state.ox.lastPit ?? '--'} ms`;
@@ -1045,7 +1140,6 @@ function updateLiveReadouts() {
     oxCard.classList.add('sig-poor');
   }
 
-  // Polar H10 (Blue = Good, Orange = Poor)
   $('val-rr').textContent = state.h10.lastRR != null ? Math.round(state.h10.lastRR) : '--';
   $('val-h10-hr').textContent = state.h10.hr ?? '--';
   $('val-h10-contact').textContent = state.h10.contact === null ? 'Contact: --' : (state.h10.contact ? 'Contact: OK' : 'Contact: Lost');
@@ -1102,7 +1196,6 @@ function drawCharts() {
   const win60 = 60000;
   const tStart60 = now - win60;
 
-  // 1. PPG Waveform (10s in preview for morphology clarity, 60s when recording)
   const ppgWin = state.recording ? win60 : 10000;
   const ppgStart = now - ppgWin;
   const c1 = prepCanvas($('canvas-ppg'));
@@ -1117,7 +1210,6 @@ function drawCharts() {
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
-      // Decimate visually if huge point count on 60s window
       const step = Math.max(1, Math.floor(pts.length / (w * 1.5)));
       for (let i = 0; i < pts.length; i += step) {
         const p = pts[i];
@@ -1130,15 +1222,14 @@ function drawCharts() {
     drawEventLines(ctx, w, h, ppgStart, ppgWin);
   }
 
-  // 2. SpO2 (1 Hz, 60s window)
   const c2 = prepCanvas($('canvas-spo2'));
   if (c2) {
     const { ctx, w, h } = c2;
     ctx.clearRect(0, 0, w, h);
     const pts = state.liveSpo2.filter(p => p.t >= tStart60 && p.spo2 != null);
     if (pts.length > 0) {
-      let min = Math.min(85, ...pts.map(p => p.spo2)) - 2;
-      let max = 100;
+      const min = Math.min(85, ...pts.map(p => p.spo2)) - 2;
+      const max = 100;
       const span = Math.max(5, max - min);
       ctx.strokeStyle = '#34d399';
       ctx.lineWidth = 2;
@@ -1153,15 +1244,14 @@ function drawCharts() {
     drawEventLines(ctx, w, h, tStart60, win60);
   }
 
-  // 3. Polar H10 R-R Tachogram (60s window, blue/orange points)
   const c3 = prepCanvas($('canvas-rr'));
   if (c3) {
     const { ctx, w, h } = c3;
     ctx.clearRect(0, 0, w, h);
     const pts = state.liveRR.filter(p => p.t >= tStart60);
     if (pts.length > 0) {
-      let min = Math.min(...pts.map(p => p.rr)) - 50;
-      let max = Math.max(...pts.map(p => p.rr)) + 50;
+      const min = Math.min(...pts.map(p => p.rr)) - 50;
+      const max = Math.max(...pts.map(p => p.rr)) + 50;
       const span = Math.max(150, max - min);
       ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
       ctx.lineWidth = 1.5;
@@ -1184,7 +1274,6 @@ function drawCharts() {
   }
 }
 
-// 1-second housekeeping timer (PPG rate, elapsed timer, H10 stale-signal check)
 setInterval(() => {
   state.ox.ppgHz = state.ox.ppgCount1s;
   state.ox.ppgCount1s = 0;
@@ -1197,7 +1286,6 @@ setInterval(() => {
   updateLiveReadouts();
 }, 1000);
 
-// Smooth animation loop when Reading view is visible
 function animLoop() {
   if ($('view-reading').classList.contains('active')) drawCharts();
   requestAnimationFrame(animLoop);
@@ -1226,7 +1314,6 @@ async function startRecording() {
 }
 
 function openEventPopup() {
-  // Capture timestamp IMMEDIATELY on click, before user types name
   const tapMs = Date.now();
   const elapsed = +((tapMs - state.recStartMs) / 1000).toFixed(3);
   const letter = eventLetter(state.events.length);
@@ -1241,7 +1328,6 @@ function openEventPopup() {
   setTimeout(() => $('inp-event-name').focus(), 120);
 }
 
-// Keep Time and Elapsed inputs loosely synced if user edits either
 $('inp-event-elapsed').addEventListener('input', () => {
   const sec = parseFloat($('inp-event-elapsed').value);
   if (!isNaN(sec)) {
@@ -1255,7 +1341,6 @@ $('btn-save-event').addEventListener('click', () => {
   const p = state.pendingEvent;
   const name = $('inp-event-name').value.trim() || `Event ${p.letter}`;
 
-  // Parse optional time edit
   let finalMs = p.tapMs;
   const timeStr = $('inp-event-time').value.trim();
   const m = timeStr.match(/^(\d{1,2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?$/);
@@ -1307,7 +1392,7 @@ async function stopRecording() {
     await saveSessionDB(session);
     await refreshLogBadge();
   } catch (e) {
-    showToast('IndexedDB backup warning: ' + e.message);
+    showToast('IndexedDB backup warning: ' + formatErr(e));
   }
   openSaveModal(session);
 }
@@ -1333,21 +1418,18 @@ function mapEventsToNearest(rows, events, maxDiffMs) {
 function buildCSVs(sess) {
   const t0 = sess.startMs;
 
-  // 1. PPG (75 Hz)
   const ppgEvMap = mapEventsToNearest(sess.ppg, sess.events, 500);
   const ppgLines = ['timestamp_iso,elapsed_s,ppg_raw,packet_seq,sample_idx,event'];
   sess.ppg.forEach((r, i) => {
     ppgLines.push(`${new Date(r.t).toISOString()},${((r.t - t0)/1000).toFixed(4)},${r.v},${r.seq},${r.idx},"${ppgEvMap.get(i) || ''}"`);
   });
 
-  // 2. SpO2 (1 Hz)
   const spo2EvMap = mapEventsToNearest(sess.spo2, sess.events, 1500);
   const spo2Lines = ['timestamp_iso,elapsed_s,spo2_pct,hr_bpm,pai_pct,battery_v,status_hex,signal_quality,event'];
   sess.spo2.forEach((r, i) => {
     spo2Lines.push(`${new Date(r.t).toISOString()},${((r.t - t0)/1000).toFixed(3)},${r.spo2 ?? ''},${r.hr ?? ''},${r.pai ?? ''},${r.batV ?? ''},${r.statusHex || ''},${r.q || ''},"${spo2EvMap.get(i) || ''}"`);
   });
 
-  // 3. WristOx raw PIT + Polar H10 raw R-R (chronologically merged + explicit EVENT markers)
   const rrMerged = sess.rr.map(r => ({ ...r }));
   sess.events.forEach(ev => {
     rrMerged.push({
