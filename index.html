@@ -81,7 +81,7 @@
   .row-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
   .field label { font-size: 13px; color: var(--muted); font-weight: 600; }
-  input[type="text"], input[type="number"] {
+  input[type="text"], input[type="number"], select {
     width: 100%; padding: 12px; border-radius: 10px;
     border: 1px solid var(--border); background: var(--bg); color: var(--text);
     font-size: 16px;
@@ -163,7 +163,7 @@
 <body>
 
 <header>
-  <div class="brand">OxHRV Monitor <span class="small">v1.1</span></div>
+  <div class="brand">OxHRV Monitor <span class="small">v1.2</span></div>
   <div class="header-right">
     <span class="pill"><span id="hdr-ox-dot" class="dot"></span>WristOx</span>
     <span class="pill"><span id="hdr-h10-dot" class="dot"></span>H10</span>
@@ -178,11 +178,11 @@
       <h2>Sensors Status</h2>
       <div class="row" style="margin-bottom:8px;">
         <span>Nonin WristOx2 3150</span>
-        <span id="home-ox-status" class="small">Not connected</span>
+        <span id="home-ox-status" class="small mono">Not connected</span>
       </div>
       <div class="row">
         <span>Polar H10</span>
-        <span id="home-h10-status" class="small">Not connected</span>
+        <span id="home-h10-status" class="small mono">Not connected</span>
       </div>
       <p class="small" style="margin:12px 0 0;">Tap ⚙️ on the top right to tick and connect WristOx and/or H10, or sync WristOx Date &amp; Time.</p>
     </div>
@@ -231,7 +231,7 @@
     <!-- WRISTOX PANEL -->
     <div id="card-ox" class="card">
       <div class="row" style="margin-bottom:10px;">
-        <h3 style="margin:0;">Nonin WristOx2 (75 Hz PPG · 1 Hz SpO₂/HR)</h3>
+        <h3 style="margin:0;">Nonin WristOx2 <span id="read-ox-id" class="mono"></span></h3>
         <span id="ox-sig-badge" class="sig-badge off">Disconnected</span>
       </div>
       <div class="metrics-grid">
@@ -250,7 +250,7 @@
       </div>
       <canvas id="canvas-ppg"></canvas>
       <div class="row" style="margin:8px 0 4px;">
-        <span class="small">SpO₂ &amp; HR Trend (60 s window)</span>
+        <span class="small">SpO₂ Trend (60 s window)</span>
         <span class="small mono" id="ox-window-lbl">60s view</span>
       </div>
       <canvas id="canvas-spo2" style="height:90px;"></canvas>
@@ -259,7 +259,7 @@
     <!-- POLAR H10 PANEL -->
     <div id="card-h10" class="card">
       <div class="row" style="margin-bottom:10px;">
-        <h3 style="margin:0;">Polar H10 (R-R &amp; HR)</h3>
+        <h3 style="margin:0;">Polar H10 <span id="read-h10-id" class="mono"></span></h3>
         <span id="h10-sig-badge" class="sig-badge off">Disconnected</span>
       </div>
       <div class="metrics-grid">
@@ -324,13 +324,14 @@
           <input type="checkbox" id="chk-ox" checked />
           Nonin WristOx2 3150
         </label>
-        <span id="param-ox-status" class="small">Disconnected</span>
+        <span id="param-ox-status" class="small mono">Disconnected</span>
       </div>
-      <div class="row-wrap">
+      <div id="ox-actions" class="row-wrap">
         <button id="btn-connect-ox" class="btn btn-sm">Connect WristOx</button>
         <button id="btn-ox-set-time" class="btn btn-green btn-sm" style="display:none;">Set Date &amp; Time</button>
       </div>
-      <div id="ox-time-feedback" class="small mono" style="margin-top:6px;"></div>
+      <div id="ox-bda-info" class="small mono" style="margin-top:6px;"></div>
+      <div id="ox-time-feedback" class="small mono" style="margin-top:4px;"></div>
     </div>
 
     <!-- Polar H10 -->
@@ -340,11 +341,12 @@
           <input type="checkbox" id="chk-h10" checked />
           Polar H10
         </label>
-        <span id="param-h10-status" class="small">Disconnected</span>
+        <span id="param-h10-status" class="small mono">Disconnected</span>
       </div>
-      <div class="row-wrap">
+      <div id="h10-actions" class="row-wrap">
         <button id="btn-connect-h10" class="btn btn-sm">Connect H10</button>
       </div>
+      <div id="h10-id-info" class="small mono" style="margin-top:6px;"></div>
     </div>
 
     <!-- Simulator toggle -->
@@ -358,7 +360,7 @@
       <div class="small" style="margin-top:4px;">Generates synthetic 75 Hz PPG, 1 Hz SpO₂, PIT, and Polar H10 R-R streams.</div>
     </div>
 
-    <!-- Live BLE Connection Log (always visible for quick troubleshooting) -->
+    <!-- Live BLE Connection Log -->
     <div class="sensor-row">
       <div class="row">
         <span class="small" style="font-weight:700;">BLE Connection Log</span>
@@ -367,10 +369,26 @@
       <pre id="gatt-log" class="hexlog">Ready. Tap Connect WristOx or Connect H10.</pre>
     </div>
 
-    <!-- Advanced BLE UUIDs -->
+    <!-- Advanced BLE Filter & UUIDs -->
     <details>
-      <summary>Advanced: WristOx UUIDs &amp; Control Point</summary>
+      <summary>Advanced: Scan Filters, WristOx UUIDs &amp; Control Point</summary>
       <div style="margin-top:10px;">
+        <div class="field">
+          <label for="cfg-ox-filter">WristOx Scan Filter</label>
+          <select id="cfg-ox-filter">
+            <option value="name" selected>Name starts with "Nonin" (Recommended)</option>
+            <option value="service">Nonin BLE Service UUID only</option>
+            <option value="all">All BLE devices (fallback)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cfg-h10-filter">Polar H10 Scan Filter</label>
+          <select id="cfg-h10-filter">
+            <option value="name" selected>Name starts with "Polar H10" (Recommended)</option>
+            <option value="service">Heart Rate Service (0x180D)</option>
+            <option value="all">All BLE devices (fallback)</option>
+          </select>
+        </div>
         <div class="field">
           <label>PPG Characteristic UUID</label>
           <input id="cfg-ppg-uuid" type="text" value="ec0a8f24-4d24-11e7-b114-b2f933d5fe66" />
@@ -454,7 +472,7 @@
 <div id="toast" class="toast"></div>
 
 <script>
-// ==================== CONSTANTS & FULL 128-BIT UUID STRINGS (Bluefy-safe) ====================
+// ==================== CONSTANTS & FULL 128-BIT UUID STRINGS ====================
 const NONIN_SERVICE   = '46a970e0-0d5f-11e2-8b5e-0002a5d5c51b';
 const NONIN_OXIMETRY  = '0aad7ea0-0d60-11e2-8e3c-0002a5d5c51b';
 const NONIN_CTRL_PT   = '1447af80-0d60-11e2-88b6-0002a5d5c51b';
@@ -465,6 +483,9 @@ const NONIN_PPG_ALTS  = [
 ];
 const CTS_SERVICE     = '00001805-0000-1000-8000-00805f9b34fb';
 const CTS_CHAR        = '00002a2b-0000-1000-8000-00805f9b34fb';
+const DIS_SERVICE     = '0000180a-0000-1000-8000-00805f9b34fb';
+const DIS_SYSTEM_ID   = '00002a23-0000-1000-8000-00805f9b34fb';
+const DIS_SERIAL      = '00002a25-0000-1000-8000-00805f9b34fb';
 const HR_SERVICE      = '0000180d-0000-1000-8000-00805f9b34fb';
 const HR_MEAS_CHAR    = '00002a37-0000-1000-8000-00805f9b34fb';
 
@@ -472,12 +493,12 @@ const HR_MEAS_CHAR    = '00002a37-0000-1000-8000-00805f9b34fb';
 const state = {
   ox: {
     device: null, server: null, ctrlChar: null, ctsChar: null,
-    connected: false, spo2: null, hr: null, pai: null, batV: null,
+    connected: false, bda: '', serial: '', spo2: null, hr: null, pai: null, batV: null,
     statusHex: '', quality: 'off', lastPit: null, ppgSeq: 0,
     ppgCount1s: 0, ppgHz: 0
   },
   h10: {
-    device: null, server: null, connected: false, hr: null,
+    device: null, server: null, connected: false, polarId: '', hr: null,
     lastRR: null, contact: null, quality: 'off', lastPacketMs: 0,
     recentRRs: []
   },
@@ -562,6 +583,31 @@ function toHex(dv) {
     : new Uint8Array(dv.buffer || dv);
   return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join(' ');
 }
+function parseSystemIdToBda(dv) {
+  if (!dv || dv.byteLength < 6) return '';
+  const b = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+  const hx = (v) => v.toString(16).toUpperCase().padStart(2, '0');
+  // Standard BLE EUI-64 System ID: [B5, B4, B3, 0xFE, 0xFF, B2, B1, B0]
+  if (b.length === 8 && b[3] === 0xfe && b[4] === 0xff) {
+    return [b[7], b[6], b[5], b[2], b[1], b[0]].map(hx).join(':');
+  }
+  if (b.length === 8 && b[3] === 0xff && b[4] === 0xfe) {
+    return [b[0], b[1], b[2], b[5], b[6], b[7]].map(hx).join(':');
+  }
+  return Array.from(b).map(hx).join(':');
+}
+function extractPolarId(name) {
+  if (!name) return '';
+  const m = name.match(/Polar\s+H10\s+([A-Za-z0-9]+)/i);
+  if (m) return m[1].toUpperCase();
+  const parts = name.trim().split(/\s+/);
+  return parts.length > 1 ? parts[parts.length - 1] : name;
+}
+function extractNoninNameId(name) {
+  if (!name) return '';
+  const m = name.match(/_([A-Za-z0-9]+)$/);
+  return m ? m[1] : name;
+}
 function logGatt(line) {
   const el = $('gatt-log');
   const lines = el.textContent.startsWith('Ready.') ? [] : el.textContent.split('\n');
@@ -632,14 +678,23 @@ async function connectWristOx() {
     showToast('Web Bluetooth not available. Open this URL in Bluefy (iOS) or Chrome/Edge.');
     return;
   }
-  let step = '1/4 Scanning';
+  let step = '1/4 Scanning WristOx';
   try {
-    logGatt('[WristOx] 1/4 Opening BLE picker...');
-    const dev = await navigator.bluetooth.requestDevice({
-      acceptAllDevices: true,
-      optionalServices: [NONIN_SERVICE, CTS_SERVICE]
-    });
+    const mode = $('cfg-ox-filter').value;
+    const reqOpts = { optionalServices: [NONIN_SERVICE, CTS_SERVICE, DIS_SERVICE] };
+    if (mode === 'name') {
+      reqOpts.filters = [{ namePrefix: 'Nonin' }];
+    } else if (mode === 'service') {
+      reqOpts.filters = [{ services: [NONIN_SERVICE] }];
+    } else {
+      reqOpts.acceptAllDevices = true;
+    }
+
+    logGatt(`[WristOx] 1/4 Scanning (filter: ${mode})...`);
+    const dev = await navigator.bluetooth.requestDevice(reqOpts);
     state.ox.device = dev;
+    state.ox.bda = '';
+    state.ox.serial = extractNoninNameId(dev.name || '');
     dev.addEventListener('gattserverdisconnected', onOxDisconnected);
 
     step = '2/4 Connecting GATT';
@@ -648,12 +703,34 @@ async function connectWristOx() {
     state.ox.server = server;
     await sleep(250);
 
+    // Read Device Information Service for exact BDA / Serial Number
+    try {
+      const dis = await server.getPrimaryService(DIS_SERVICE);
+      try {
+        const sysChar = await dis.getCharacteristic(DIS_SYSTEM_ID);
+        const sysVal = await sysChar.readValue();
+        const bda = parseSystemIdToBda(sysVal);
+        if (bda) {
+          state.ox.bda = bda;
+          logGatt(`[WristOx] BDA (System ID): ${bda}`);
+        }
+      } catch (_) {}
+      try {
+        const serChar = await dis.getCharacteristic(DIS_SERIAL);
+        const serVal = await serChar.readValue();
+        const serStr = new TextDecoder().decode(serVal).replace(/\0/g, '').trim();
+        if (serStr) {
+          state.ox.serial = serStr;
+          logGatt(`[WristOx] Serial: ${serStr}`);
+        }
+      } catch (_) {}
+    } catch (_) {}
+
     step = '3/4 Discovering Nonin service';
     logGatt('[WristOx] 3/4 Getting Nonin service...');
     const svc = await server.getPrimaryService(NONIN_SERVICE);
     await sleep(200);
 
-    // Discover characteristics (with fallback for Bluefy)
     const charMap = {};
     try {
       const chars = await svc.getCharacteristics();
@@ -682,7 +759,6 @@ async function connectWristOx() {
     }
 
     step = '4/4 Subscribing streams';
-    // 1. Continuous Oximetry (1 Hz)
     const oxChar = await getChar(NONIN_OXIMETRY);
     if (oxChar) {
       oxChar.addEventListener('characteristicvaluechanged', onOxOximetry);
@@ -693,7 +769,6 @@ async function connectWristOx() {
       logGatt('[WristOx] Oximetry char not found');
     }
 
-    // 2. Control Point (Set Date/Time)
     const ctrlChar = await getChar(NONIN_CTRL_PT);
     if (ctrlChar) {
       state.ox.ctrlChar = ctrlChar;
@@ -710,7 +785,6 @@ async function connectWristOx() {
       }
     }
 
-    // Optional Standard Current Time Service
     try {
       const cts = await server.getPrimaryService(CTS_SERVICE);
       state.ox.ctsChar = await cts.getCharacteristic(CTS_CHAR);
@@ -719,7 +793,6 @@ async function connectWristOx() {
       state.ox.ctsChar = null;
     }
 
-    // 3. PIT (Pulse Interval Time)
     const pitUuid = normUuid($('cfg-pit-uuid').value || NONIN_PIT_DEF);
     const pitChar = await getChar(pitUuid);
     if (pitChar) {
@@ -735,7 +808,6 @@ async function connectWristOx() {
       logGatt('[WristOx] PIT char not advertised on this firmware');
     }
 
-    // 4. PPG (75 Hz)
     const cfgPpg = normUuid($('cfg-ppg-uuid').value || '');
     const ppgCandidates = [cfgPpg, ...NONIN_PPG_ALTS].filter(Boolean);
     let ppgSub = false;
@@ -757,7 +829,7 @@ async function connectWristOx() {
 
     state.ox.connected = true;
     updateSensorUI();
-    showToast('WristOx connected');
+    showToast(`WristOx connected (${state.ox.bda || state.ox.serial || dev.name})`);
   } catch (err) {
     const msg = formatErr(err);
     logGatt(`[WristOx] Error at ${step}: ${msg}`);
@@ -912,14 +984,22 @@ async function connectH10() {
     showToast('Web Bluetooth not available. Open this URL in Bluefy (iOS) or Chrome/Edge.');
     return;
   }
-  let step = '1/4 Scanning';
+  let step = '1/4 Scanning H10';
   try {
-    logGatt('[H10] 1/4 Opening BLE picker...');
-    const dev = await navigator.bluetooth.requestDevice({
-      acceptAllDevices: true,
-      optionalServices: [HR_SERVICE]
-    });
+    const mode = $('cfg-h10-filter').value;
+    const reqOpts = { optionalServices: [HR_SERVICE, DIS_SERVICE] };
+    if (mode === 'name') {
+      reqOpts.filters = [{ namePrefix: 'Polar H10' }];
+    } else if (mode === 'service') {
+      reqOpts.filters = [{ services: [HR_SERVICE] }];
+    } else {
+      reqOpts.acceptAllDevices = true;
+    }
+
+    logGatt(`[H10] 1/4 Scanning (filter: ${mode})...`);
+    const dev = await navigator.bluetooth.requestDevice(reqOpts);
     state.h10.device = dev;
+    state.h10.polarId = extractPolarId(dev.name || '');
     dev.addEventListener('gattserverdisconnected', onH10Disconnected);
 
     step = '2/4 Connecting GATT';
@@ -950,9 +1030,9 @@ async function connectH10() {
     await hrChar.startNotifications();
 
     state.h10.connected = true;
-    logGatt('[H10] Connected & streaming!');
+    logGatt(`[H10] Connected! ID: ${state.h10.polarId || dev.name}`);
     updateSensorUI();
-    showToast('Polar H10 connected');
+    showToast(`Polar H10 connected (ID: ${state.h10.polarId || dev.name})`);
   } catch (err) {
     const msg = formatErr(err);
     logGatt(`[H10] Error at ${step}: ${msg}`);
@@ -1042,13 +1122,15 @@ function toggleSimulator(on) {
   state.sim.timers = [];
   state.sim.active = on;
   if (!on) {
-    if (!state.ox.device) { state.ox.connected = false; state.ox.quality = 'off'; }
-    if (!state.h10.device) { state.h10.connected = false; state.h10.quality = 'off'; }
+    if (!state.ox.device) { state.ox.connected = false; state.ox.quality = 'off'; state.ox.bda = ''; }
+    if (!state.h10.device) { state.h10.connected = false; state.h10.quality = 'off'; state.h10.polarId = ''; }
     updateSensorUI();
     return;
   }
   state.ox.connected = true;
+  state.ox.bda = '00:1C:05:DE:MO:01';
   state.h10.connected = true;
+  state.h10.polarId = 'DEMO1234';
   let phase = 0, beatTick = 0;
 
   state.sim.timers.push(setInterval(() => {
@@ -1103,18 +1185,35 @@ function trimWindow(arr, cutoffMs) {
 
 // ==================== UI UPDATES & CHARTS ====================
 function updateSensorUI() {
+  const oxEnabled = $('chk-ox').checked;
+  const h10Enabled = $('chk-h10').checked;
   const oxOn = state.ox.connected;
   const h10On = state.h10.connected;
+
+  $('ox-actions').style.display = oxEnabled ? 'flex' : 'none';
+  $('h10-actions').style.display = h10Enabled ? 'flex' : 'none';
+  $('card-ox').style.display = oxEnabled ? 'block' : 'none';
+  $('card-h10').style.display = h10Enabled ? 'block' : 'none';
+
   $('hdr-ox-dot').className = 'dot' + (oxOn ? (state.sim.active && !state.ox.device ? ' sim' : ' ok') : '');
   $('hdr-h10-dot').className = 'dot' + (h10On ? (state.sim.active && !state.h10.device ? ' sim' : ' ok') : '');
 
-  const oxName = state.ox.device?.name || (state.sim.active ? 'Demo WristOx' : 'Not connected');
-  const h10Name = state.h10.device?.name || (state.sim.active ? 'Demo Polar H10' : 'Not connected');
+  const oxTag = state.ox.bda
+    ? `BDA: ${state.ox.bda}`
+    : (state.ox.serial ? `ID: ${state.ox.serial}` : (state.ox.device?.name || ''));
+  const h10Tag = state.h10.polarId
+    ? `ID: ${state.h10.polarId}`
+    : (state.h10.device?.name || '');
 
-  $('home-ox-status').textContent = oxOn ? `Connected (${oxName})` : 'Not connected';
-  $('home-h10-status').textContent = h10On ? `Connected (${h10Name})` : 'Not connected';
+  $('home-ox-status').textContent = oxOn ? oxTag : (oxEnabled ? 'Not connected' : 'Disabled');
+  $('home-h10-status').textContent = h10On ? h10Tag : (h10Enabled ? 'Not connected' : 'Disabled');
   $('param-ox-status').textContent = oxOn ? 'Connected' : 'Disconnected';
   $('param-h10-status').textContent = h10On ? 'Connected' : 'Disconnected';
+
+  $('ox-bda-info').textContent = oxOn ? `Device: ${state.ox.device?.name || 'Demo'} · ${oxTag}` : '';
+  $('h10-id-info').textContent = h10On ? `Device: ${state.h10.device?.name || 'Demo'} · ${h10Tag}` : '';
+  $('read-ox-id').textContent = oxOn && oxTag ? `(${oxTag})` : '';
+  $('read-h10-id').textContent = h10On && h10Tag ? `(${h10Tag})` : '';
 
   $('btn-connect-ox').textContent = oxOn && state.ox.device ? 'Disconnect' : 'Connect WristOx';
   $('btn-connect-h10').textContent = h10On && state.h10.device ? 'Disconnect' : 'Connect H10';
@@ -1589,6 +1688,8 @@ $('btn-connect-ox').addEventListener('click', connectWristOx);
 $('btn-connect-h10').addEventListener('click', connectH10);
 $('btn-ox-set-time').addEventListener('click', setWristOxDateTime);
 $('chk-sim').addEventListener('change', (e) => toggleSimulator(e.target.checked));
+$('chk-ox').addEventListener('change', updateSensorUI);
+$('chk-h10').addEventListener('change', updateSensorUI);
 
 $('btn-start-open').addEventListener('click', () => {
   updateSetupPreview();
