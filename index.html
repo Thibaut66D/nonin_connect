@@ -252,7 +252,7 @@
 <body>
 
 <header>
-  <div class="brand">OxHRV Monitor <span class="small">v1.6</span></div>
+  <div class="brand">OxHRV Monitor <span class="small">v1.7</span></div>
   <div class="header-right">
     <span class="pill"><span id="hdr-ox-dot" class="dot"></span>WristOx</span>
     <span class="pill"><span id="hdr-h10-dot" class="dot"></span>H10</span>
@@ -288,15 +288,15 @@
       <h2>Session Details</h2>
       <div class="field">
         <label for="inp-id">Participant ID</label>
-        <input id="inp-id" type="text" placeholder="e.g. P01" autocomplete="off" />
+        <input id="inp-id" type="text" placeholder="e.g. p01" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
       </div>
       <div class="field">
         <label for="inp-protocol">Protocol</label>
-        <input id="inp-protocol" type="text" placeholder="e.g. Hypoxia" autocomplete="off" />
+        <input id="inp-protocol" type="text" placeholder="e.g. hypoxia" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
       </div>
       <div class="field">
         <label for="inp-day">Day</label>
-        <input id="inp-day" type="text" placeholder="e.g. Day1" autocomplete="off" />
+        <input id="inp-day" type="text" placeholder="e.g. day1" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
       </div>
       <div class="sensor-row" style="margin-top:4px;margin-bottom:10px;">
         <label class="checkbox-label" style="font-size:14px;">
@@ -516,7 +516,7 @@
     <p class="small mono" id="event-captured-info" style="margin-top:0;"></p>
     <div class="field">
       <label for="inp-event-name">Event Name</label>
-      <input id="inp-event-name" type="text" placeholder="e.g. baseline, hypoxia_start..." autocomplete="off" />
+      <input id="inp-event-name" type="text" placeholder="e.g. baseline, hypoxia_start..." autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
       <span class="small mono" id="event-r-preview">CSV value: event_A</span>
     </div>
     <div class="field">
@@ -537,19 +537,20 @@
       <h2 style="margin:0;">Share Recording</h2>
       <button class="btn btn-secondary btn-sm" onclick="closeModal('modal-save')">Close</button>
     </div>
-    <p class="small" id="save-summary" style="margin-top:0;"></p>
+    <p class="small" id="save-summary" style="margin-top:0;margin-bottom:4px;"></p>
+    <p class="small mono" id="save-share-title" style="margin-top:0;margin-bottom:12px;color:var(--blue);"></p>
 
     <div id="field-fn-ppg" class="field">
       <label for="save-fn-ppg">PPG File (ppg_raw, event)</label>
-      <input id="save-fn-ppg" type="text" />
+      <input id="save-fn-ppg" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
     </div>
     <div id="field-fn-spo2" class="field">
       <label for="save-fn-spo2">SpO₂ File (spo2_pct, event)</label>
-      <input id="save-fn-spo2" type="text" />
+      <input id="save-fn-spo2" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
     </div>
     <div id="field-fn-rr" class="field">
       <label for="save-fn-rr">R-R File (h10_rr_ms, event)</label>
-      <input id="save-fn-rr" type="text" />
+      <input id="save-fn-rr" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
     </div>
 
     <!-- 3 File Selection Toggle Buttons -->
@@ -656,7 +657,22 @@ function showView(id) {
 function openModal(id) { $(id).classList.add('open'); }
 function closeModal(id) { $(id).classList.remove('open'); }
 function sanitize(s) {
-  return (s || '').trim().replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'NA';
+  return (s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '_')
+    .replace(/^_+|_+$/g, '') || 'na';
+}
+function cleanCsvFilename(name, fallback) {
+  const raw = (name || fallback || 'data.csv')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+  const base = raw.replace(/\.csv$/i, '').replace(/[^a-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'data';
+  return `${base}.csv`;
 }
 function formatEventForR(letter, name) {
   const clean = (name || '')
@@ -1816,13 +1832,18 @@ function updateExportToggleUI() {
   $('btn-export-share').disabled = !any;
 }
 
+function getSessionPrefixLower(sess) {
+  return sanitize(sess?.meta?.prefix || 'session');
+}
+
 function openSaveModal(sess) {
   state.activeExportSession = sess;
   state.exportSel = { ppg: true, spo2: true, rr: true };
-  const p = sess.meta.prefix;
+  const p = getSessionPrefixLower(sess);
   $('save-fn-ppg').value = `${p}_ppg.csv`;
   $('save-fn-spo2').value = `${p}_spo2.csv`;
   $('save-fn-rr').value = `${p}_rr.csv`;
+  $('save-share-title').textContent = `Object: ${p}_data`;
 
   const h10Count = sess.rr.filter(r => !r.src || r.src === 'H10' || r.src === 'Polar_H10').length;
   $('save-summary').textContent =
@@ -1835,16 +1856,22 @@ function getSelectedExportFiles() {
   const sess = state.activeExportSession;
   if (!sess) return [];
   const csvs = buildCSVs(sess);
-  const p = sess.meta.prefix;
+  const p = getSessionPrefixLower(sess);
   const out = [];
   if (state.exportSel.ppg) {
-    out.push({ name: $('save-fn-ppg').value.trim() || `${p}_ppg.csv`, content: csvs.ppg });
+    const fn = cleanCsvFilename($('save-fn-ppg').value, `${p}_ppg.csv`);
+    $('save-fn-ppg').value = fn;
+    out.push({ name: fn, content: csvs.ppg });
   }
   if (state.exportSel.spo2) {
-    out.push({ name: $('save-fn-spo2').value.trim() || `${p}_spo2.csv`, content: csvs.spo2 });
+    const fn = cleanCsvFilename($('save-fn-spo2').value, `${p}_spo2.csv`);
+    $('save-fn-spo2').value = fn;
+    out.push({ name: fn, content: csvs.spo2 });
   }
   if (state.exportSel.rr) {
-    out.push({ name: $('save-fn-rr').value.trim() || `${p}_rr.csv`, content: csvs.rr });
+    const fn = cleanCsvFilename($('save-fn-rr').value, `${p}_rr.csv`);
+    $('save-fn-rr').value = fn;
+    out.push({ name: fn, content: csvs.rr });
   }
   return out;
 }
@@ -1855,10 +1882,11 @@ $('btn-export-share').addEventListener('click', async () => {
     showToast('Select at least one file (PPG, SpO₂, or R-R)');
     return;
   }
+  const shareTitle = `${getSessionPrefixLower(state.activeExportSession)}_data`;
   const fileObjs = files.map(f => new File([f.content], f.name, { type: 'text/csv' }));
   if (navigator.canShare && navigator.canShare({ files: fileObjs })) {
     try {
-      await navigator.share({ title: state.activeExportSession.meta.prefix, files: fileObjs });
+      await navigator.share({ title: shareTitle, files: fileObjs });
     } catch (_) {}
   } else {
     showToast('File sharing is not supported in this browser');
@@ -1879,11 +1907,12 @@ async function openLogView() {
     return;
   }
   list.innerHTML = sessions.map(s => {
+    const p = getSessionPrefixLower(s);
     const rrCount = (s.rr || []).filter(r => !r.src || r.src === 'H10' || r.src === 'Polar_H10').length;
     return `
       <div class="log-item">
         <div class="row" style="margin-bottom:6px;">
-          <strong>${s.meta.prefix}</strong>
+          <strong>${p}</strong>
           <span class="small mono">${new Date(s.startMs).toLocaleString()}</span>
         </div>
         <div class="small" style="margin-bottom:10px;">
@@ -1911,7 +1940,7 @@ window.removeLoggedSession = async (id) => {
 // ==================== NAVIGATION & WIRING ====================
 function updateSetupPreview() {
   const prefix = `${sanitize($('inp-id').value)}_${sanitize($('inp-protocol').value)}_${sanitize($('inp-day').value)}`;
-  $('setup-preview').textContent = `Files: ${prefix}_ppg.csv, ${prefix}_spo2.csv, ${prefix}_rr.csv`;
+  $('setup-preview').textContent = `Object: ${prefix}_data · Files: ${prefix}_ppg.csv, _spo2.csv, _rr.csv`;
 }
 ['inp-id', 'inp-protocol', 'inp-day'].forEach(id => $(id).addEventListener('input', updateSetupPreview));
 
