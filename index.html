@@ -269,7 +269,7 @@
 <body>
 
 <header>
-  <div class="brand">OxHRV Monitor <span class="small">v1.8</span></div>
+  <div class="brand">OxHRV Monitor <span class="small">v1.9</span></div>
   <div class="header-right">
     <span class="pill"><span id="hdr-ox-dot" class="dot"></span>WristOx</span>
     <span class="pill"><span id="hdr-h10-dot" class="dot"></span>H10</span>
@@ -316,18 +316,18 @@
         <input id="inp-day" type="text" placeholder="e.g. day1" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
       </div>
       <div class="field">
-        <label for="inp-trend-min">Trend Graph Time View</label>
+        <label for="inp-trend-min">Trend Graph Time View (display averaging only)</label>
         <select id="inp-trend-min">
-          <option value="1" selected>1 minute</option>
-          <option value="2">2 minutes</option>
-          <option value="3">3 minutes</option>
-          <option value="4">4 minutes</option>
-          <option value="5">5 minutes</option>
-          <option value="6">6 minutes</option>
-          <option value="7">7 minutes</option>
-          <option value="8">8 minutes</option>
-          <option value="9">9 minutes</option>
-          <option value="10">10 minutes</option>
+          <option value="1" selected>1 minute (raw)</option>
+          <option value="2">2 minutes (avg of 2)</option>
+          <option value="3">3 minutes (avg of 3)</option>
+          <option value="4">4 minutes (avg of 4)</option>
+          <option value="5">5 minutes (avg of 5)</option>
+          <option value="6">6 minutes (avg of 6)</option>
+          <option value="7">7 minutes (avg of 7)</option>
+          <option value="8">8 minutes (avg of 8)</option>
+          <option value="9">9 minutes (avg of 9)</option>
+          <option value="10">10 minutes (avg of 10)</option>
         </select>
       </div>
       <div class="sensor-row" style="margin-top:4px;margin-bottom:10px;">
@@ -623,7 +623,7 @@ const DIS_SYSTEM_ID   = '00002a23-0000-1000-8000-00805f9b34fb';
 const DIS_SERIAL      = '00002a25-0000-1000-8000-00805f9b34fb';
 const HR_SERVICE      = '0000180d-0000-1000-8000-00805f9b34fb';
 const HR_MEAS_CHAR    = '00002a37-0000-1000-8000-00805f9b34fb';
-const LIVE_BUFFER_MS  = 615000; // Retain 10+ minutes for 1–10 min trend views
+const LIVE_BUFFER_MS  = 630000; // 10.5 min buffer so leftmost 10-pt bin stays complete
 
 // ==================== APP STATE ====================
 const state = {
@@ -647,6 +647,7 @@ const state = {
   stopping: false,
   scheduledStopMs: 0,
   wakeLock: null,
+  liveSeq: { spo2: 0, rr: 0, hr: 0 },
   liveSpo2: [],
   liveRR: [],
   liveH10Hr: [],
@@ -834,6 +835,59 @@ function isWithinRecWindow(tMs) {
   if (tMs < state.recStartMs) return false;
   if (state.stopping && tMs >= state.scheduledStopMs) return false;
   return true;
+}
+
+// Non-overlapping n-point display averager (never alters recorded data)
+function blockAverageForChart(buffer, valKey, n, tStart) {
+  if (!buffer.length) return [];
+  if (n <= 1) {
+    const out = [];
+    for (let i = 0; i < buffer.length; i++) {
+      const p = buffer[i];
+      if (p.t >= tStart && p[valKey] != null) {
+        out.push({ t: p.t, v: p[valKey], good: p.good !== false });
+      }
+    }
+    return out;
+  }
+
+  // Include slight lead-in before tStart so the leftmost bin is complete
+  const preCutoff = tStart - n * 3000;
+  const full = [];
+  let curBucket = -1;
+  let sumT = 0, sumV = 0, cnt = 0, allGood = true;
+
+  for (let i = 0; i < buffer.length; i++) {
+    const p = buffer[i];
+    if (p.t < preCutoff || p[valKey] == null) continue;
+    const b = Math.floor(p.seq / n);
+    if (b !== curBucket) {
+      if (cnt === n) {
+        const avgT = sumT / cnt;
+        if (avgT >= tStart) full.push({ t: avgT, v: sumV / cnt, good: allGood });
+      }
+      curBucket = b;
+      sumT = p.t;
+      sumV = p[valKey];
+      cnt = 1;
+      allGood = p.good !== false;
+    } else {
+      sumT += p.t;
+      sumV += p[valKey];
+      cnt++;
+      if (p.good === false) allGood = false;
+    }
+  }
+
+  if (cnt === n) {
+    const avgT = sumT / cnt;
+    if (avgT >= tStart) full.push({ t: avgT, v: sumV / cnt, good: allGood });
+  } else if (full.length === 0 && cnt > 0) {
+    // Show first partial average only until the first full n-point block completes
+    const avgT = sumT / cnt;
+    if (avgT >= tStart) full.push({ t: avgT, v: sumV / cnt, good: allGood });
+  }
+  return full;
 }
 
 // ==================== INDEXEDDB LOG STORAGE ====================
@@ -1062,9 +1116,12 @@ function onOxOximetry(ev) {
   state.ox.hr = hr;
   state.ox.quality = q;
 
-  state.liveSpo2.push({ t: now, spo2, hr });
-  trimWindow(state.liveSpo2, now - LIVE_BUFFER_MS);
+  if (spo2 != null) {
+    state.liveSpo2.push({ seq: state.liveSeq.spo2++, t: now, spo2, hr });
+    trimWindow(state.liveSpo2, now - LIVE_BUFFER_MS);
+  }
 
+  // Raw 1 Hz recording — unaffected by graph averaging
   if (isWithinRecWindow(now)) {
     state.recSpo2.push({ t: now, spo2 });
   }
@@ -1263,7 +1320,7 @@ function onH10Measurement(ev) {
   if (rrs.length === 0) {
     state.h10.quality = 'poor';
     if (hr > 0) {
-      state.liveH10Hr.push({ t: now, hr, good: false });
+      state.liveH10Hr.push({ seq: state.liveSeq.hr++, t: now, hr, good: false });
       trimWindow(state.liveH10Hr, now - LIVE_BUFFER_MS);
     }
     updateLiveReadouts();
@@ -1294,14 +1351,16 @@ function onH10Measurement(ev) {
       if (state.h10.recentRRs.length > 9) state.h10.recentRRs.shift();
     }
 
-    state.liveRR.push({ t: item.t, rr: item.rr, good });
+    state.liveRR.push({ seq: state.liveSeq.rr++, t: item.t, rr: item.rr, good });
+
+    // Raw beat-by-beat recording — unaffected by graph averaging
     if (isWithinRecWindow(item.t)) {
       state.recRR.push({ t: item.t, ms: item.rr });
     }
   }
 
   if (hr > 0) {
-    state.liveH10Hr.push({ t: now, hr, good: packetGood });
+    state.liveH10Hr.push({ seq: state.liveSeq.hr++, t: now, hr, good: packetGood });
     trimWindow(state.liveH10Hr, now - LIVE_BUFFER_MS);
   }
   trimWindow(state.liveRR, now - LIVE_BUFFER_MS);
@@ -1343,7 +1402,7 @@ function toggleSimulator(on) {
     const spo2 = Math.round(97 + Math.sin(beatTick / 8) * 1.5);
     const hr = Math.round(64 + Math.sin(beatTick / 5) * 6);
     state.ox.spo2 = spo2; state.ox.hr = hr; state.ox.quality = 'good';
-    state.liveSpo2.push({ t: now, spo2, hr });
+    state.liveSpo2.push({ seq: state.liveSeq.spo2++, t: now, spo2, hr });
     trimWindow(state.liveSpo2, now - LIVE_BUFFER_MS);
     if (isWithinRecWindow(now)) state.recSpo2.push({ t: now, spo2 });
 
@@ -1352,8 +1411,8 @@ function toggleSimulator(on) {
     state.h10.hr = hr; state.h10.lastRR = rrMs; state.h10.contact = !poor;
     state.h10.quality = poor ? 'poor' : 'good';
     state.h10.lastPacketMs = now;
-    state.liveRR.push({ t: now, rr: rrMs, good: !poor });
-    state.liveH10Hr.push({ t: now, hr, good: !poor });
+    state.liveRR.push({ seq: state.liveSeq.rr++, t: now, rr: rrMs, good: !poor });
+    state.liveH10Hr.push({ seq: state.liveSeq.hr++, t: now, hr, good: !poor });
     trimWindow(state.liveRR, now - LIVE_BUFFER_MS);
     trimWindow(state.liveH10Hr, now - LIVE_BUFFER_MS);
     if (isWithinRecWindow(now)) state.recRR.push({ t: now, ms: rrMs });
@@ -1489,7 +1548,6 @@ function toggleH10TrendMode() {
     }
   }, { passive: true });
 
-  // Mouse drag fallback for Mac/desktop testing
   let mx = 0, mDown = false;
   wrap.addEventListener('mousedown', (e) => { mx = e.clientX; mDown = true; });
   wrap.addEventListener('mouseup', (e) => {
@@ -1530,7 +1588,6 @@ function drawYScale(ctx, w, h, minVal, maxVal, tickCount = 3) {
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
 
-  // Vertical y-axis separator
   ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -1578,49 +1635,56 @@ function drawEventLines(ctx, w, h, tStart, windowMs, layout) {
 function drawCharts() {
   const now = Date.now();
   const trendMin = Math.max(1, Math.min(10, state.meta.trendMin || 1));
+  const avgN = trendMin; // 1 min = raw (1), 2 min = avg of 2, ..., 10 min = avg of 10
   const winMs = trendMin * 60000;
   const tStart = now - winMs;
 
-  // 1. SpO2 Trend with Y-scale
+  // 1. SpO2 Trend (display block-averaged by avgN)
   const c2 = prepCanvas($('canvas-spo2'));
   if (c2) {
     const { ctx, w, h } = c2;
     ctx.clearRect(0, 0, w, h);
-    const pts = state.liveSpo2.filter(p => p.t >= tStart && p.spo2 != null);
+    const pts = blockAverageForChart(state.liveSpo2, 'spo2', avgN, tStart);
     let minY = 85, maxY = 100;
     if (pts.length > 0) {
-      const dataMin = Math.min(...pts.map(p => p.spo2));
+      const dataMin = Math.min(...pts.map(p => p.v));
       minY = Math.min(90, Math.max(50, Math.floor((dataMin - 2) / 5) * 5));
     }
     const ticks = (maxY - minY) >= 15 ? 4 : 3;
     const layout = drawYScale(ctx, w, h, minY, maxY, ticks);
 
-    if (pts.length > 0) {
+    if (pts.length > 1) {
       ctx.strokeStyle = '#34d399';
       ctx.lineWidth = 2;
       ctx.beginPath();
       pts.forEach((p, i) => {
         const x = layout.padL + ((p.t - tStart) / winMs) * layout.plotW;
-        const y = layout.yForVal(Math.max(minY, Math.min(maxY, p.spo2)));
+        const y = layout.yForVal(Math.max(minY, Math.min(maxY, p.v)));
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       });
       ctx.stroke();
+    } else if (pts.length === 1) {
+      const p = pts[0];
+      const x = layout.padL + ((p.t - tStart) / winMs) * layout.plotW;
+      const y = layout.yForVal(Math.max(minY, Math.min(maxY, p.v)));
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath(); ctx.arc(x, y, 2.8, 0, Math.PI * 2); ctx.fill();
     }
     drawEventLines(ctx, w, h, tStart, winMs, layout);
   }
 
-  // 2. Polar H10 Trend (Swipeable: R-R Trend or HR Trend) with Y-scale
+  // 2. Polar H10 Trend (Swipeable: R-R Trend or HR Trend, display block-averaged by avgN)
   const c3 = prepCanvas($('canvas-rr'));
   if (c3) {
     const { ctx, w, h } = c3;
     ctx.clearRect(0, 0, w, h);
 
     if (state.h10TrendMode === 'rr') {
-      const pts = state.liveRR.filter(p => p.t >= tStart);
+      const pts = blockAverageForChart(state.liveRR, 'rr', avgN, tStart);
       let minY = 600, maxY = 1200;
       if (pts.length > 0) {
-        const rawMin = Math.min(...pts.map(p => p.rr));
-        const rawMax = Math.max(...pts.map(p => p.rr));
+        const rawMin = Math.min(...pts.map(p => p.v));
+        const rawMax = Math.max(...pts.map(p => p.v));
         minY = Math.max(200, Math.floor((rawMin - 40) / 50) * 50);
         maxY = Math.ceil((rawMax + 40) / 50) * 50;
         if (maxY - minY < 200) {
@@ -1637,29 +1701,27 @@ function drawCharts() {
         ctx.beginPath();
         pts.forEach((p, i) => {
           const x = layout.padL + ((p.t - tStart) / winMs) * layout.plotW;
-          const y = layout.yForVal(p.rr);
+          const y = layout.yForVal(p.v);
           if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         });
         ctx.stroke();
 
-        const dotR = trendMin <= 2 ? 2.6 : (trendMin <= 5 ? 2.0 : 1.5);
         for (const p of pts) {
           const x = layout.padL + ((p.t - tStart) / winMs) * layout.plotW;
-          const y = layout.yForVal(p.rr);
+          const y = layout.yForVal(p.v);
           ctx.fillStyle = p.good ? '#38bdf8' : '#fb923c';
           ctx.beginPath();
-          ctx.arc(x, y, dotR, 0, Math.PI * 2);
+          ctx.arc(x, y, 2.6, 0, Math.PI * 2);
           ctx.fill();
         }
       }
       drawEventLines(ctx, w, h, tStart, winMs, layout);
     } else {
-      // HR Trend (bpm)
-      const pts = state.liveH10Hr.filter(p => p.t >= tStart && p.hr > 0);
+      const pts = blockAverageForChart(state.liveH10Hr, 'hr', avgN, tStart);
       let minY = 40, maxY = 120;
       if (pts.length > 0) {
-        const rawMin = Math.min(...pts.map(p => p.hr));
-        const rawMax = Math.max(...pts.map(p => p.hr));
+        const rawMin = Math.min(...pts.map(p => p.v));
+        const rawMax = Math.max(...pts.map(p => p.v));
         minY = Math.max(30, Math.floor((rawMin - 6) / 10) * 10);
         maxY = Math.ceil((rawMax + 6) / 10) * 10;
         if (maxY - minY < 30) {
@@ -1675,9 +1737,9 @@ function drawCharts() {
         for (let i = 1; i < pts.length; i++) {
           const p0 = pts[i - 1], p1 = pts[i];
           const x0 = layout.padL + ((p0.t - tStart) / winMs) * layout.plotW;
-          const y0 = layout.yForVal(p0.hr);
+          const y0 = layout.yForVal(p0.v);
           const x1 = layout.padL + ((p1.t - tStart) / winMs) * layout.plotW;
-          const y1 = layout.yForVal(p1.hr);
+          const y1 = layout.yForVal(p1.v);
           ctx.strokeStyle = p1.good ? '#38bdf8' : '#fb923c';
           ctx.beginPath();
           ctx.moveTo(x0, y0);
@@ -1687,9 +1749,9 @@ function drawCharts() {
       } else if (pts.length === 1) {
         const p = pts[0];
         const x = layout.padL + ((p.t - tStart) / winMs) * layout.plotW;
-        const y = layout.yForVal(p.hr);
+        const y = layout.yForVal(p.v);
         ctx.fillStyle = p.good ? '#38bdf8' : '#fb923c';
-        ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, 2.8, 0, Math.PI * 2); ctx.fill();
       }
       drawEventLines(ctx, w, h, tStart, winMs, layout);
     }
@@ -1974,7 +2036,7 @@ async function finalizeRecording(stopMs) {
   openSaveModal(session);
 }
 
-// ==================== CSV BUILDERS (2-COLUMN R-FRIENDLY SCHEMAS) ====================
+// ==================== CSV BUILDERS (2-COLUMN R-FRIENDLY SCHEMAS, RAW DATA) ====================
 function mapEventsToNearest(rows, events, maxDiffMs) {
   const map = new Map();
   const unmapped = [];
@@ -2187,7 +2249,7 @@ $('btn-to-reading').addEventListener('click', () => {
   const round5s = $('chk-round-5s').checked;
   const trendMin = Math.max(1, Math.min(10, parseInt($('inp-trend-min').value, 10) || 1));
   state.meta = { id, protocol, day, prefix: `${id}_${protocol}_${day}`, round5s, trendMin };
-  const winLbl = `${trendMin} min view`;
+  const winLbl = trendMin === 1 ? '1 min · raw' : `${trendMin} min · avg ${trendMin}`;
   $('ox-trend-lbl').textContent = winLbl;
   $('h10-trend-lbl').textContent = winLbl;
   $('events-panel').style.display = 'none';
