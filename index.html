@@ -63,7 +63,7 @@
     font-size: 16px; display: inline-flex; align-items: center; justify-content: center;
     cursor: pointer;
   }
-  main { max-width: 720px; width: 100%; margin: 0 auto; padding: 14px; }
+  main { max-width: 760px; width: 100%; margin: 0 auto; padding: 14px; }
   body.reading-mode main {
     flex: 1 1 0;
     min-height: 0;
@@ -84,6 +84,16 @@
   .card {
     background: var(--card); border: 1px solid var(--border);
     border-radius: 14px; padding: 14px; margin-bottom: 12px;
+  }
+  .banner-warn {
+    background: var(--orange-bg);
+    border: 1px solid rgba(251, 146, 60, 0.45);
+    color: var(--orange);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 13px;
+    margin-bottom: 12px;
+    display: none;
   }
   .sensor-card {
     flex: 1 1 0;
@@ -155,6 +165,7 @@
     cursor: grab;
     user-select: none;
   }
+  #h10-chart-wrap:active { cursor: grabbing; }
   .chart-wrap canvas {
     width: 100%; height: 100%; display: block;
     background: #080d14; border-radius: 9px; border: 1px solid var(--border);
@@ -269,7 +280,7 @@
 <body>
 
 <header>
-  <div class="brand">OxHRV Monitor <span class="small">v1.9</span></div>
+  <div class="brand">OxHRV Monitor <span class="small">v2.0</span></div>
   <div class="header-right">
     <span class="pill"><span id="hdr-ox-dot" class="dot"></span>WristOx</span>
     <span class="pill"><span id="hdr-h10-dot" class="dot"></span>H10</span>
@@ -280,6 +291,10 @@
 <main>
   <!-- VIEW 1: HOME -->
   <section id="view-home" class="view active">
+    <div id="ble-warn" class="banner-warn">
+      Web Bluetooth is not available in this browser. Open this page in <strong>Bluefy</strong> on iPhone, or <strong>Chrome / Edge / Brave</strong> on MacBook or Windows.
+    </div>
+
     <div class="card">
       <h2>Sensors Status</h2>
       <div class="row" style="margin-bottom:8px;">
@@ -389,14 +404,14 @@
       </div>
       <div class="row" style="margin-bottom:3px;flex-shrink:0;">
         <span class="small">SpO₂ Trend</span>
-        <span class="small mono" id="ox-trend-lbl">1 min view</span>
+        <span class="small mono" id="ox-trend-lbl">1 min · raw</span>
       </div>
       <div class="chart-wrap">
         <canvas id="canvas-spo2"></canvas>
       </div>
     </div>
 
-    <!-- POLAR H10 PANEL (SWIPEABLE R-R / HR TREND) -->
+    <!-- POLAR H10 PANEL (SWIPEABLE / CLICKABLE R-R <-> HR TREND) -->
     <div id="card-h10" class="card sensor-card">
       <div class="row" style="margin-bottom:6px;flex-shrink:0;">
         <h3>Polar H10</h3>
@@ -413,21 +428,21 @@
         </div>
       </div>
       <div class="row" style="margin-bottom:3px;flex-shrink:0;">
-        <span id="h10-trend-switch" class="trend-switch" title="Swipe chart or tap to switch R-R / HR">
+        <span id="h10-trend-switch" class="trend-switch" title="Swipe chart or click to switch R-R / HR">
           <span class="small" id="h10-trend-name">R-R Trend</span>
           <span class="swipe-dots" aria-hidden="true">
             <span id="dot-rr" class="sdot active"></span>
             <span id="dot-hr" class="sdot"></span>
           </span>
         </span>
-        <span class="small mono" id="h10-trend-lbl">1 min view</span>
+        <span class="small mono" id="h10-trend-lbl">1 min · raw</span>
       </div>
       <div id="h10-chart-wrap" class="chart-wrap">
         <canvas id="canvas-rr"></canvas>
       </div>
     </div>
 
-    <!-- COMPACT SINGLE-ROW EVENTS STRIP (SHOWN ONCE AN EVENT IS ADDED) -->
+    <!-- COMPACT SINGLE-ROW EVENTS STRIP -->
     <div id="events-panel" class="events-strip" style="display:none;">
       <span class="small mono" id="events-count" style="flex-shrink:0;">0</span>
       <div id="events-chips" class="events-scroll"></div>
@@ -568,11 +583,11 @@
   </div>
 </div>
 
-<!-- MODAL: SHARE DATA -->
+<!-- MODAL: EXPORT / SHARE DATA -->
 <div id="modal-save" class="modal-backdrop">
   <div class="modal">
     <div class="row" style="margin-bottom:10px;">
-      <h2 style="margin:0;">Share Recording</h2>
+      <h2 id="save-modal-title" style="margin:0;">Share Recording</h2>
       <button class="btn btn-secondary btn-sm" onclick="closeModal('modal-save')">Close</button>
     </div>
     <p class="small" id="save-summary" style="margin-top:0;margin-bottom:4px;"></p>
@@ -598,7 +613,7 @@
       <button type="button" id="tog-rr" class="file-toggle active">✓ R-R</button>
     </div>
 
-    <!-- Share Button Only -->
+    <!-- Platform-Adaptive Action Button (Share on iPhone, Download on Mac/Windows) -->
     <button id="btn-export-share" class="btn">Share</button>
 
     <p class="small" style="margin:10px 0 0;">Session is automatically backed up in the app <strong>Log</strong>.</p>
@@ -623,7 +638,11 @@ const DIS_SYSTEM_ID   = '00002a23-0000-1000-8000-00805f9b34fb';
 const DIS_SERIAL      = '00002a25-0000-1000-8000-00805f9b34fb';
 const HR_SERVICE      = '0000180d-0000-1000-8000-00805f9b34fb';
 const HR_MEAS_CHAR    = '00002a37-0000-1000-8000-00805f9b34fb';
-const LIVE_BUFFER_MS  = 630000; // 10.5 min buffer so leftmost 10-pt bin stays complete
+const LIVE_BUFFER_MS  = 630000; // 10.5 min buffer for up to 10-min display averaging
+
+// Platform detection: iOS (Bluefy) uses native Share Sheet; MacBook & Windows save directly to Downloads
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 // ==================== APP STATE ====================
 const state = {
@@ -639,7 +658,7 @@ const state = {
   },
   sim: { active: false, timers: [] },
   meta: { id: '', protocol: '', day: '', prefix: 'id_protocol_day', round5s: true, trendMin: 1 },
-  h10TrendMode: 'rr', // 'rr' or 'hr'
+  h10TrendMode: 'rr',
   arming: false,
   scheduledStartMs: 0,
   recording: false,
@@ -665,7 +684,7 @@ const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 function formatErr(err) {
-  if (err == null) return 'Empty rejection (check iOS Bluetooth permission for Bluefy)';
+  if (err == null) return 'Empty rejection (check Bluetooth permission)';
   if (typeof err === 'string') return err;
   if (err.message) return `${err.name ? err.name + ': ' : ''}${err.message}`;
   try {
@@ -683,6 +702,20 @@ function normUuid(u) {
   const s = String(u || '').toLowerCase().trim();
   if (/^[0-9a-f]{4}$/.test(s)) return `0000${s}-0000-1000-8000-00805f9b34fb`;
   return s;
+}
+async function writeCharSafe(char, data) {
+  if (typeof char.writeValueWithResponse === 'function') {
+    try {
+      return await char.writeValueWithResponse(data);
+    } catch (_) {}
+  }
+  if (typeof char.writeValue === 'function') {
+    return await char.writeValue(data);
+  }
+  if (typeof char.writeValueWithoutResponse === 'function') {
+    return await char.writeValueWithoutResponse(data);
+  }
+  throw new Error('Characteristic does not support write');
 }
 function showToast(msg, ms = 2800) {
   const el = $('toast');
@@ -837,7 +870,7 @@ function isWithinRecWindow(tMs) {
   return true;
 }
 
-// Non-overlapping n-point display averager (never alters recorded data)
+// Non-overlapping n-point display averager (never modifies recorded CSV data)
 function blockAverageForChart(buffer, valKey, n, tStart) {
   if (!buffer.length) return [];
   if (n <= 1) {
@@ -851,7 +884,6 @@ function blockAverageForChart(buffer, valKey, n, tStart) {
     return out;
   }
 
-  // Include slight lead-in before tStart so the leftmost bin is complete
   const preCutoff = tStart - n * 3000;
   const full = [];
   let curBucket = -1;
@@ -883,7 +915,6 @@ function blockAverageForChart(buffer, valKey, n, tStart) {
     const avgT = sumT / cnt;
     if (avgT >= tStart) full.push({ t: avgT, v: sumV / cnt, good: allGood });
   } else if (full.length === 0 && cnt > 0) {
-    // Show first partial average only until the first full n-point block completes
     const avgT = sumT / cnt;
     if (avgT >= tStart) full.push({ t: avgT, v: sumV / cnt, good: allGood });
   }
@@ -937,12 +968,12 @@ async function refreshLogBadge() {
 // ==================== BLE: NONIN WRISTOX2 3150 ====================
 async function connectWristOx() {
   if (state.ox.connected && state.ox.device) {
-    try { state.ox.device.gatt.disconnect(); } catch (_) {}
+    try { if (state.ox.device.gatt.connected) state.ox.device.gatt.disconnect(); } catch (_) {}
     onOxDisconnected();
     return;
   }
   if (!navigator.bluetooth) {
-    showToast('Web Bluetooth not available. Open this URL in Bluefy (iOS) or Chrome/Edge.');
+    showToast('Use Bluefy (iPhone) or Chrome/Edge/Brave (Mac/Windows).');
     return;
   }
   let step = '1/4 Scanning WristOx';
@@ -969,7 +1000,7 @@ async function connectWristOx() {
     logGatt(`[WristOx] 2/4 Connecting to ${dev.name || dev.id}...`);
     const server = await dev.gatt.connect();
     state.ox.server = server;
-    await sleep(250);
+    await sleep(300);
 
     try {
       const dis = await server.getPrimaryService(DIS_SERVICE);
@@ -996,7 +1027,7 @@ async function connectWristOx() {
     step = '3/4 Discovering Nonin service';
     logGatt('[WristOx] 3/4 Getting Nonin service...');
     const svc = await server.getPrimaryService(NONIN_SERVICE);
-    await sleep(200);
+    await sleep(220);
 
     const charMap = {};
     try {
@@ -1031,7 +1062,7 @@ async function connectWristOx() {
       oxChar.addEventListener('characteristicvaluechanged', onOxOximetry);
       await oxChar.startNotifications();
       logGatt('[WristOx] Subscribed Oximetry (1 Hz)');
-      await sleep(200);
+      await sleep(220);
     }
 
     const ctrlChar = await getChar(NONIN_CTRL_PT);
@@ -1044,7 +1075,7 @@ async function connectWristOx() {
           $('ox-time-feedback').textContent = `Control Point response: ${hx}`;
         });
         await ctrlChar.startNotifications();
-        await sleep(200);
+        await sleep(220);
       } catch (e) {
         logGatt('[WristOx] CTRL notify skipped: ' + formatErr(e));
       }
@@ -1139,6 +1170,7 @@ function onOxPpg(ev) {
   }
   if (!state.recording) return;
 
+  // Nonin 3150 BLE: 25 uint16 big-endian samples (bytes 0..49) + 2-byte packet counter (bytes 50..51)
   let offset = 0;
   let count = Math.floor(len / 2);
   if (len === 52) {
@@ -1180,7 +1212,7 @@ async function setWristOxDateTime() {
       dv.setUint8(7, now.getDay() === 0 ? 7 : now.getDay());
       dv.setUint8(8, 0);
       dv.setUint8(9, 1);
-      await state.ox.ctsChar.writeValue(buf);
+      await writeCharSafe(state.ox.ctsChar, buf);
       feedback.textContent = `Synced via Current Time Service: ${now.toLocaleString()}`;
       showToast('WristOx Date & Time updated');
       return;
@@ -1197,7 +1229,7 @@ async function setWristOxDateTime() {
         now.getMinutes(),
         now.getSeconds()
       ]);
-      await state.ox.ctrlChar.writeValue(payload);
+      await writeCharSafe(state.ox.ctrlChar, payload);
       const hx = toHex(payload);
       logGatt(`[WristOx] CTRL WRITE: ${hx}`);
       feedback.textContent = `Sent ${now.toLocaleString()} [${hx}]`;
@@ -1216,12 +1248,12 @@ async function setWristOxDateTime() {
 // ==================== BLE: POLAR H10 ====================
 async function connectH10() {
   if (state.h10.connected && state.h10.device) {
-    try { state.h10.device.gatt.disconnect(); } catch (_) {}
+    try { if (state.h10.device.gatt.connected) state.h10.device.gatt.disconnect(); } catch (_) {}
     onH10Disconnected();
     return;
   }
   if (!navigator.bluetooth) {
-    showToast('Web Bluetooth not available. Open this URL in Bluefy (iOS) or Chrome/Edge.');
+    showToast('Use Bluefy (iPhone) or Chrome/Edge/Brave (Mac/Windows).');
     return;
   }
   let step = '1/4 Scanning H10';
@@ -1246,7 +1278,7 @@ async function connectH10() {
     logGatt(`[H10] 2/4 Connecting to ${dev.name || dev.id}...`);
     const server = await dev.gatt.connect();
     state.h10.server = server;
-    await sleep(250);
+    await sleep(300);
 
     step = '3/4 Getting Heart Rate service';
     logGatt('[H10] 3/4 Getting Heart Rate service...');
@@ -1256,7 +1288,7 @@ async function connectH10() {
     } catch (_) {
       svc = await server.getPrimaryService('heart_rate');
     }
-    await sleep(200);
+    await sleep(220);
 
     step = '4/4 Subscribing HR/R-R';
     logGatt('[H10] 4/4 Subscribing HR & R-R...');
@@ -1515,7 +1547,7 @@ function toggleH10TrendMode() {
   updateH10TrendUI();
 }
 
-// Swipe (touch + mouse drag) on Polar H10 trend chart to swap R-R Trend <-> HR Trend
+// Swipe (iPhone touch) + Drag / Click (MacBook & Windows) to swap R-R Trend <-> HR Trend
 (function setupH10Swipe() {
   const wrap = $('h10-chart-wrap');
   let sx = 0, sy = 0, tracking = false;
@@ -1553,7 +1585,7 @@ function toggleH10TrendMode() {
   wrap.addEventListener('mouseup', (e) => {
     if (!mDown) return;
     mDown = false;
-    if (Math.abs(e.clientX - mx) >= 35) toggleH10TrendMode();
+    if (Math.abs(e.clientX - mx) >= 30) toggleH10TrendMode();
   });
   wrap.addEventListener('mouseleave', () => { mDown = false; });
 
@@ -1635,7 +1667,7 @@ function drawEventLines(ctx, w, h, tStart, windowMs, layout) {
 function drawCharts() {
   const now = Date.now();
   const trendMin = Math.max(1, Math.min(10, state.meta.trendMin || 1));
-  const avgN = trendMin; // 1 min = raw (1), 2 min = avg of 2, ..., 10 min = avg of 10
+  const avgN = trendMin;
   const winMs = trendMin * 60000;
   const tStart = now - winMs;
 
@@ -1673,7 +1705,7 @@ function drawCharts() {
     drawEventLines(ctx, w, h, tStart, winMs, layout);
   }
 
-  // 2. Polar H10 Trend (Swipeable: R-R Trend or HR Trend, display block-averaged by avgN)
+  // 2. Polar H10 Trend (R-R or HR, display block-averaged by avgN)
   const c3 = prepCanvas($('canvas-rr'));
   if (c3) {
     const { ctx, w, h } = c3;
@@ -1967,9 +1999,8 @@ function savePendingEvent() {
 
 $('inp-event-name').addEventListener('input', updateEventRPreview);
 $('btn-save-event').addEventListener('click', savePendingEvent);
-$('inp-event-name').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') savePendingEvent();
-});
+$('inp-event-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') savePendingEvent(); });
+$('inp-event-time').addEventListener('keydown', (e) => { if (e.key === 'Enter') savePendingEvent(); });
 
 function renderEventChips() {
   $('events-count').textContent = `Ev:${state.events.length}`;
@@ -2126,7 +2157,9 @@ function openSaveModal(sess) {
   $('save-fn-ppg').value = `${p}_ppg.csv`;
   $('save-fn-spo2').value = `${p}_spo2.csv`;
   $('save-fn-rr').value = `${p}_rr.csv`;
-  $('save-share-title').textContent = `Object: ${p}_data`;
+  $('save-modal-title').textContent = IS_IOS ? 'Share Recording' : 'Export Recording';
+  $('btn-export-share').textContent = IS_IOS ? 'Share' : 'Download';
+  $('save-share-title').textContent = IS_IOS ? `Object: ${p}_data` : `Folder: Downloads (${p}_data)`;
 
   const h10Count = sess.rr.filter(r => !r.src || r.src === 'H10' || r.src === 'Polar_H10').length;
   $('save-summary').textContent =
@@ -2159,6 +2192,18 @@ function getSelectedExportFiles() {
   return out;
 }
 
+function downloadFileDesktop(filename, content) {
+  const blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
 $('btn-export-share').addEventListener('click', async () => {
   const files = getSelectedExportFiles();
   if (!files.length) {
@@ -2167,12 +2212,17 @@ $('btn-export-share').addEventListener('click', async () => {
   }
   const shareTitle = `${getSessionPrefixLower(state.activeExportSession)}_data`;
   const fileObjs = files.map(f => new File([f.content], f.name, { type: 'text/csv' }));
-  if (navigator.canShare && navigator.canShare({ files: fileObjs })) {
+
+  if (IS_IOS && navigator.canShare && navigator.canShare({ files: fileObjs })) {
     try {
       await navigator.share({ title: shareTitle, files: fileObjs });
     } catch (_) {}
   } else {
-    showToast('File sharing is not supported in this browser');
+    for (let i = 0; i < files.length; i++) {
+      downloadFileDesktop(files[i].name, files[i].content);
+      if (i < files.length - 1) await sleep(350);
+    }
+    showToast(`Saved ${files.length} file${files.length > 1 ? 's' : ''} to Downloads`);
   }
 });
 
@@ -2189,6 +2239,7 @@ async function openLogView() {
     list.innerHTML = '<div class="card small">No recorded sessions yet.</div>';
     return;
   }
+  const actionLbl = IS_IOS ? 'Share' : 'Download';
   list.innerHTML = sessions.map(s => {
     const p = getSessionPrefixLower(s);
     const rrCount = (s.rr || []).filter(r => !r.src || r.src === 'H10' || r.src === 'Polar_H10').length;
@@ -2202,7 +2253,7 @@ async function openLogView() {
           Dur: ${fmtDur(s.durationSec)} · PPG: ${s.ppg.length} · SpO₂: ${s.spo2.length} · R-R: ${rrCount} · Events: ${s.events.length}
         </div>
         <div class="row-wrap">
-          <button class="btn btn-sm" onclick="exportLoggedSession('${s.id}')">Share</button>
+          <button class="btn btn-sm" onclick="exportLoggedSession('${s.id}')">${actionLbl}</button>
           <button class="btn btn-red btn-sm" onclick="removeLoggedSession('${s.id}')">Delete</button>
         </div>
       </div>
@@ -2265,6 +2316,9 @@ $('btn-rec-start').addEventListener('click', armRecordingAtNextMinute);
 $('btn-add-event').addEventListener('click', openEventPopup);
 $('btn-rec-stop').addEventListener('click', handleStopButton);
 
+if (!navigator.bluetooth) {
+  $('ble-warn').style.display = 'block';
+}
 refreshLogBadge();
 updateSensorUI();
 </script>
