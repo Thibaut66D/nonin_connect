@@ -88,19 +88,6 @@
     width: 100%; padding: 10px 12px; border-radius: 10px;
     border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 15px;
   }
-  .start-mode-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
-  .start-mode-opt {
-    display: flex; align-items: flex-start; gap: 10px; padding: 9px 11px; border-radius: 10px;
-    border: 1px solid var(--border); background: var(--bg); cursor: pointer; transition: all 0.15s;
-  }
-  .start-mode-opt.selected {
-    border-color: var(--blue); background: var(--blue-bg);
-  }
-  .start-mode-opt input[type="radio"] {
-    width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--blue); flex-shrink: 0;
-  }
-  .start-mode-title { font-size: 13.5px; font-weight: 700; color: var(--text); line-height: 1.25; }
-  .start-mode-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
   .metrics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 4px; flex-shrink: 0; }
   .metric-box {
     display: flex; align-items: center; justify-content: space-between; gap: 6px;
@@ -213,7 +200,8 @@
   .small { font-size: 11px; color: var(--muted); }
   .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; }
   .log-item { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
-  details summary { cursor: pointer; color: var(--blue); font-size: 13px; font-weight: 600; margin-top: 8px; }
+  details { margin-top: 10px; }
+  details summary { cursor: pointer; color: var(--blue); font-size: 13px; font-weight: 600; }
   pre.hexlog {
     background: #080d14; border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-size: 11px;
     overflow-x: auto; max-height: 150px; color: #93c5fd; white-space: pre-wrap; word-break: break-word; margin: 6px 0 0;
@@ -230,7 +218,7 @@
 <body>
 
 <header>
-  <div class="brand">OxHRV Monitor <span class="small">v2.9 · NIRS</span></div>
+  <div class="brand">OxHRV Monitor <span class="small">v2.10 · NIRS</span></div>
   <div class="header-right">
     <span class="pill"><span id="hdr-ox-dot" class="dot"></span>WristOx</span>
     <span class="pill"><span id="hdr-h10-dot" class="dot"></span>H10</span>
@@ -302,34 +290,14 @@
           <option value="10">10 minutes (avg of 10)</option>
         </select>
       </div>
-
-      <div class="sensor-row" style="margin-top:4px;margin-bottom:8px;">
-        <div style="font-size:13px;font-weight:700;color:var(--text);">Recording Start Mode</div>
-        <div class="start-mode-list">
-          <label class="start-mode-opt selected">
-            <input type="radio" name="start-mode" value="immediate" checked />
-            <div>
-              <div class="start-mode-title">Start when I click Start</div>
-              <div class="start-mode-desc">Recording starts and stops immediately on button click.</div>
-            </div>
-          </label>
-          <label class="start-mode-opt">
-            <input type="radio" name="start-mode" value="align00" />
-            <div>
-              <div class="start-mode-title">Start at seconds = 00</div>
-              <div class="start-mode-desc">Waits for the next :00 minute boundary to start and stop.</div>
-            </div>
-          </label>
-          <label class="start-mode-opt">
-            <input type="radio" name="start-mode" value="oxysoft" />
-            <div>
-              <div class="start-mode-title">Start when OxySoft recording starts</div>
-              <div class="start-mode-desc">Arms the app and triggers automatically on the first OxySoft LSL sample.</div>
-            </div>
-          </label>
-        </div>
+      <div class="field">
+        <label for="inp-start-mode">Recording Start Mode</label>
+        <select id="inp-start-mode">
+          <option value="immediate" selected>Start immediately</option>
+          <option value="align00">Start at the next minute</option>
+          <option value="oxysoft">Start when OxySoft recording starts</option>
+        </select>
       </div>
-
       <div class="sensor-row" style="margin-top:0;margin-bottom:10px;">
         <label class="checkbox-label">
           <input type="checkbox" id="chk-round-5s" />
@@ -575,14 +543,6 @@
       <div class="small" style="margin-top:4px;">Generates synthetic 75 Hz PPG, 1 Hz SpO₂, Polar H10 R-R, and 10 Hz PortaMon (TSI + Tx1/Tx2/Tx3) streams.</div>
     </div>
 
-    <div class="sensor-row">
-      <div class="row">
-        <span class="small" style="font-weight:700;">BLE &amp; LSL Connection Log</span>
-        <button class="btn btn-secondary btn-sm" style="padding:3px 8px;font-size:11px;" onclick="$('gatt-log').textContent='Ready.'">Clear</button>
-      </div>
-      <pre id="gatt-log" class="hexlog">Ready. Connect WristOx, H10, or PortaMon LSL.</pre>
-    </div>
-
     <details>
       <summary>Advanced: NIRS Optode Report Settings, LSL Mapping &amp; BLE</summary>
       <div style="margin-top:10px;">
@@ -649,6 +609,17 @@
         </div>
         <div class="field"><label>PPG Characteristic UUID</label><input id="cfg-ppg-uuid" type="text" value="ec0a883a-4d24-11e7-b114-b2f933d5fe66" /></div>
         <div class="field"><label>Set Date/Time Control Point Opcode (hex)</label><input id="cfg-time-op" type="text" value="0x61" /></div>
+      </div>
+    </details>
+
+    <details>
+      <summary>BLE &amp; LSL Connection Log</summary>
+      <div style="margin-top:8px;">
+        <div class="row" style="margin-bottom:4px;">
+          <span class="small">Live diagnostic output</span>
+          <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 8px;font-size:11px;" onclick="$('gatt-log').textContent='Ready.'">Clear</button>
+        </div>
+        <pre id="gatt-log" class="hexlog">Ready. Connect WristOx, H10, or PortaMon LSL.</pre>
       </div>
     </details>
   </div>
@@ -749,7 +720,6 @@ const DIS_SERIAL      = '00002a25-0000-1000-8000-00805f9b34fb';
 const HR_SERVICE      = '0000180d-0000-1000-8000-00805f9b34fb';
 const HR_MEAS_CHAR    = '00002a37-0000-1000-8000-00805f9b34fb';
 const LIVE_BUFFER_MS  = 660000;
-const SWEEP_GAP_FRAC  = 0.028;
 const NIRS_META_KEY   = 'oxhrv_nirs_optode_meta_v1';
 const SENSOR_LOC_KEY  = 'oxhrv_sensor_locations_v1';
 
@@ -772,6 +742,12 @@ const state = {
     map: { tsi: -1, tsiFf: -1, tx1O2: -1, tx1Hh: -1, tx2O2: -1, tx2Hh: -1, tx3O2: -1, tx3Hh: -1, event: -1 },
     tsi: null, tsiFf: null, tx1O2: null, tx1Hh: null, tx2O2: null, tx2Hh: null, tx3O2: null, tx3Hh: null,
     quality: 'off', lastPacketMs: 0
+  },
+  streamClock: {
+    spo2: { lagMs: null },
+    hr:   { lagMs: null },
+    rr:   { lagMs: null },
+    nirs: { lagMs: null }
   },
   sim: { active: false, timers: [], demoEvIdx: 0 },
   meta: { investigator: '', id: '', protocol: '', day: '', prefix: 'id_protocol_day', startMode: 'immediate', round5s: false, trendMin: 1 },
@@ -855,9 +831,9 @@ function getSortedEvents(evList = state.events) {
 }
 function getStartModeLabel(meta) {
   const m = meta?.startMode || (meta?.align00 ? 'align00' : 'immediate');
-  if (m === 'align00') return 'Start at seconds = 00';
+  if (m === 'align00') return 'Start at the next minute';
   if (m === 'oxysoft') return 'Start when OxySoft recording starts';
-  return 'Start when I click Start';
+  return 'Start immediately';
 }
 function fmtClockHMS(ms) {
   const d = new Date(ms), p = (n) => String(n).padStart(2, '0');
@@ -929,6 +905,14 @@ function isWithinRecWindow(tMs) {
   if (!state.recording || tMs < state.recStartMs) return false;
   if (state.stopping && tMs >= state.scheduledStopMs) return false;
   return true;
+}
+function recordStreamLag(stream, sampleT) {
+  if (typeof sampleT !== 'number' || !Number.isFinite(sampleT)) return;
+  const clk = state.streamClock[stream];
+  if (!clk) return;
+  const obsLag = Math.max(0, Math.min(3000, Date.now() - sampleT));
+  if (clk.lagMs == null) clk.lagMs = obsLag;
+  else clk.lagMs += (obsLag - clk.lagMs) * (obsLag > clk.lagMs ? 0.18 : 0.02);
 }
 
 // ==================== PURE-JS ZIP ARCHIVE BUILDER ====================
@@ -1190,19 +1174,18 @@ function connectNirsLsl() {
         state.nirs.channels = Array.isArray(msg.channels) ? msg.channels : [];
         state.nirs.map = autoMapNirsChannels(state.nirs.channels);
         if (msg.events_connected !== undefined) { state.nirs.eventsConnected = Boolean(msg.events_connected); state.nirs.eventsStreamName = msg.events_stream_name || ''; }
-        // A new OxySoft LSL stream just opened: ready to trigger on its very first sample
-        if (state.arming && state.armingMode === 'oxysoft') {
-          state.armWaitingForRestart = false;
-        }
+        if (state.arming && state.armingMode === 'oxysoft') state.armWaitingForRestart = false;
         renderNirsChannelsLog(); logGatt(`[NIRS] LSL stream '${state.nirs.streamName}' @ ${state.nirs.srate} Hz (${state.nirs.channels.length} ch)`);
         updateSensorUI(); return;
       }
       if (msg.type === 'samples' && Array.isArray(msg.samples)) {
         const m = state.nirs.map, pick = (row, idx) => (idx >= 0 && idx < row.length && row[idx] != null && Number.isFinite(row[idx])) ? row[idx] : null;
         const batchNow = Date.now(), dt = 1000 / Math.max(1, state.nirs.srate || 10), count = msg.samples.length;
+        let newestTs = null;
         for (let i = 0; i < count; i++) {
           const s = msg.samples[i], row = s.v || [];
           const ts = (typeof s.t === 'number' && Number.isFinite(s.t)) ? s.t : Math.round(batchNow - (count - 1 - i) * dt);
+          newestTs = ts;
           ingestNirsSample({
             t: ts, tsi: pick(row, m.tsi), tsiFf: pick(row, m.tsiFf),
             tx1O2: pick(row, m.tx1O2), tx1Hh: pick(row, m.tx1Hh),
@@ -1220,6 +1203,7 @@ function connectNirsLsl() {
             }
           }
         }
+        if (newestTs != null) recordStreamLag('nirs', newestTs);
         updateLiveReadouts();
       }
     };
@@ -1229,7 +1213,7 @@ function connectNirsLsl() {
 }
 function onNirsDisconnected() {
   state.nirs.connected = false; state.nirs.eventsConnected = false; state.nirs.eventsStreamName = '';
-  state.nirs.lastNumericEventVal = 0; state.nirs.quality = 'off';
+  state.nirs.lastNumericEventVal = 0; state.nirs.quality = 'off'; state.streamClock.nirs.lagMs = null;
   if (state.arming && state.armingMode === 'oxysoft' && !state.sim.active) {
     cancelArmedStart('LSL bridge disconnected — wait cancelled');
   }
@@ -1302,7 +1286,7 @@ async function connectWristOx() {
     const msg = formatErr(err); logGatt(`[WristOx] Error at ${step}: ${msg}`); if (!isCancelErr(err)) showToast(`WristOx (${step}): ${msg}`);
   }
 }
-function onOxDisconnected() { state.ox.connected = false; state.ox.ctrlChar = null; state.ox.ctsChar = null; state.ox.quality = 'off'; updateSensorUI(); logGatt('[WristOx] Disconnected'); }
+function onOxDisconnected() { state.ox.connected = false; state.ox.ctrlChar = null; state.ox.ctsChar = null; state.ox.quality = 'off'; state.streamClock.spo2.lagMs = null; updateSensorUI(); logGatt('[WristOx] Disconnected'); }
 function onOxOximetry(ev) {
   const dv = ev.target.value, now = Date.now();
   if (!dv || dv.byteLength < 10) return;
@@ -1310,7 +1294,11 @@ function onOxOximetry(ev) {
   const spo2 = (spo2Raw >= 1 && spo2Raw <= 100) ? spo2Raw : null, hr = (hrRaw >= 18 && hrRaw <= 321) ? hrRaw : null;
   state.ox.spo2 = spo2; state.ox.hr = hr;
   state.ox.quality = (!spo2 || !hr || (status & 0x40) || (status & 0x20) || (status & 0x08)) ? 'poor' : 'good';
-  if (spo2 != null) { state.liveSpo2.push({ seq: state.liveSeq.spo2++, t: now, spo2, hr }); trimWindow(state.liveSpo2, now - LIVE_BUFFER_MS); }
+  if (spo2 != null) {
+    state.liveSpo2.push({ seq: state.liveSeq.spo2++, t: now, spo2, hr });
+    trimWindow(state.liveSpo2, now - LIVE_BUFFER_MS);
+    recordStreamLag('spo2', now);
+  }
   if (isWithinRecWindow(now)) state.recSpo2.push({ t: now, spo2 });
   updateLiveReadouts();
 }
@@ -1381,7 +1369,7 @@ async function connectH10() {
     const msg = formatErr(err); logGatt(`[H10] Error at ${step}: ${msg}`); if (!isCancelErr(err)) showToast(`Polar H10 (${step}): ${msg}`);
   }
 }
-function onH10Disconnected() { state.h10.connected = false; state.h10.quality = 'off'; state.h10.contact = null; updateSensorUI(); logGatt('[H10] Disconnected'); }
+function onH10Disconnected() { state.h10.connected = false; state.h10.quality = 'off'; state.h10.contact = null; state.streamClock.hr.lagMs = null; state.streamClock.rr.lagMs = null; updateSensorUI(); logGatt('[H10] Disconnected'); }
 function onH10Measurement(ev) {
   const dv = ev.target.value; if (!dv || dv.byteLength < 2) return;
   const now = Date.now(); state.h10.lastPacketMs = now;
@@ -1392,7 +1380,7 @@ function onH10Measurement(ev) {
   if (rrPresent) { while (idx + 1 < dv.byteLength) { const raw = dv.getUint16(idx, true); idx += 2; if (raw > 0) rrs.push(+((raw * 1000) / 1024).toFixed(2)); } }
   if (!rrs.length) {
     state.h10.quality = 'poor';
-    if (hr > 0) { state.liveH10Hr.push({ seq: state.liveSeq.hr++, t: now, hr, good: false }); trimWindow(state.liveH10Hr, now - LIVE_BUFFER_MS); }
+    if (hr > 0) { state.liveH10Hr.push({ seq: state.liveSeq.hr++, t: now, hr, good: false }); trimWindow(state.liveH10Hr, now - LIVE_BUFFER_MS); recordStreamLag('hr', now); }
     updateLiveReadouts(); return;
   }
   let tCursor = now; const stamped = new Array(rrs.length);
@@ -1407,7 +1395,8 @@ function onH10Measurement(ev) {
     state.liveRR.push({ seq: state.liveSeq.rr++, t: item.t, rr: item.rr, good });
     if (isWithinRecWindow(item.t)) state.recRR.push({ t: item.t, ms: item.rr });
   }
-  if (hr > 0) { state.liveH10Hr.push({ seq: state.liveSeq.hr++, t: now, hr, good: packetGood }); trimWindow(state.liveH10Hr, now - LIVE_BUFFER_MS); }
+  recordStreamLag('rr', stamped[stamped.length - 1].t);
+  if (hr > 0) { state.liveH10Hr.push({ seq: state.liveSeq.hr++, t: now, hr, good: packetGood }); trimWindow(state.liveH10Hr, now - LIVE_BUFFER_MS); recordStreamLag('hr', now); }
   trimWindow(state.liveRR, now - LIVE_BUFFER_MS); updateLiveReadouts();
 }
 
@@ -1415,9 +1404,9 @@ function onH10Measurement(ev) {
 function toggleSimulator(on) {
   state.sim.timers.forEach(clearInterval); state.sim.timers = []; state.sim.active = on; state.sim.demoEvIdx = 0;
   if (!on) {
-    if (!state.ox.device) { state.ox.connected = false; state.ox.quality = 'off'; state.ox.bda = ''; }
-    if (!state.h10.device) { state.h10.connected = false; state.h10.quality = 'off'; state.h10.polarId = ''; }
-    if (!state.nirs.ws) { state.nirs.connected = false; state.nirs.eventsConnected = false; state.nirs.eventsStreamName = ''; state.nirs.quality = 'off'; state.nirs.streamName = ''; }
+    if (!state.ox.device) { state.ox.connected = false; state.ox.quality = 'off'; state.ox.bda = ''; state.streamClock.spo2.lagMs = null; }
+    if (!state.h10.device) { state.h10.connected = false; state.h10.quality = 'off'; state.h10.polarId = ''; state.streamClock.hr.lagMs = null; state.streamClock.rr.lagMs = null; }
+    if (!state.nirs.ws) { state.nirs.connected = false; state.nirs.eventsConnected = false; state.nirs.eventsStreamName = ''; state.nirs.quality = 'off'; state.nirs.streamName = ''; state.streamClock.nirs.lagMs = null; }
     updateSensorUI(); return;
   }
   state.ox.connected = true; state.ox.bda = '00:1C:05:DE:MO:01';
@@ -1438,11 +1427,13 @@ function toggleSimulator(on) {
     const spo2 = Math.round(97 + Math.sin(beatTick / 8) * 1.5), hr = Math.round(64 + Math.sin(beatTick / 5) * 6);
     state.ox.spo2 = spo2; state.ox.hr = hr; state.ox.quality = 'good';
     state.liveSpo2.push({ seq: state.liveSeq.spo2++, t: now, spo2, hr }); trimWindow(state.liveSpo2, now - LIVE_BUFFER_MS);
+    recordStreamLag('spo2', now);
     if (isWithinRecWindow(now)) state.recSpo2.push({ t: now, spo2 });
     const poor = (beatTick % 18 === 0), rrMs = poor ? 1320 : +(60000 / hr + (Math.random() - 0.5) * 24).toFixed(2);
     state.h10.hr = hr; state.h10.lastRR = rrMs; state.h10.contact = !poor; state.h10.quality = poor ? 'poor' : 'good'; state.h10.lastPacketMs = now;
     state.liveRR.push({ seq: state.liveSeq.rr++, t: now, rr: rrMs, good: !poor }); state.liveH10Hr.push({ seq: state.liveSeq.hr++, t: now, hr, good: !poor });
     trimWindow(state.liveRR, now - LIVE_BUFFER_MS); trimWindow(state.liveH10Hr, now - LIVE_BUFFER_MS);
+    recordStreamLag('rr', now); recordStreamLag('hr', now);
     if (isWithinRecWindow(now)) state.recRR.push({ t: now, ms: rrMs });
     updateLiveReadouts();
   }, 1000));
@@ -1456,13 +1447,14 @@ function toggleSimulator(on) {
       tx2O2: +(3.2 + 2.4 * Math.sin(t / 7 - 0.3) + (Math.random() - 0.5) * 0.1).toFixed(2), tx2Hh: +(-1.6 - 1.6 * Math.sin(t / 7 - 0.3) + (Math.random() - 0.5) * 0.1).toFixed(2),
       tx3O2: +(4.8 + 3.4 * Math.sin(t / 7 - 0.6) + (Math.random() - 0.5) * 0.1).toFixed(2), tx3Hh: +(-2.4 - 2.3 * Math.sin(t / 7 - 0.6) + (Math.random() - 0.5) * 0.1).toFixed(2)
     });
+    recordStreamLag('nirs', now);
     updateLiveReadouts();
   }, 100));
   updateSensorUI(); showToast('Demo Simulator active (WristOx + H10 + PortaMon)');
 }
 function trimWindow(arr, cutoffMs) { while (arr.length && arr[0].t < cutoffMs) arr.shift(); }
 
-// ==================== UI UPDATES & SMOOTH CHARTS ====================
+// ==================== UI UPDATES & SMOOTH ZERO-GAP CHARTS ====================
 function updateSensorUI() {
   const oxEn = $('chk-ox').checked, h10En = $('chk-h10').checked, nirsEn = $('chk-nirs').checked;
   const oxOn = state.ox.connected, h10On = state.h10.connected, nirsOn = state.nirs.connected;
@@ -1586,18 +1578,43 @@ function drawYScale(ctx, w, h, minVal, maxVal, tickCount = 3, decimals = 0) {
 }
 function getStreamDisplayParams(stream, avgN) {
   const n = Math.max(1, avgN || 1);
-  if (stream === 'nirs') { const p = 1000 / Math.max(1, state.nirs.srate || 10); return { delayMs: Math.round((1.5 * n - 0.5) * p + 250), maxGapMs: Math.max(2500, n * p * 4) }; }
-  if (stream === 'spo2') return { delayMs: Math.round((1.5 * n - 0.5) * 1000 + 250), maxGapMs: Math.max(4500, n * 3500) };
-  if (stream === 'hr')   return { delayMs: Math.round((1.5 * n - 0.5) * 1000 + 300), maxGapMs: Math.max(4500, n * 3500) };
-  return { delayMs: Math.round((1.5 * n - 0.5) * 1100 + 350), maxGapMs: Math.max(5000, n * 3850) };
+  const lag = state.streamClock[stream]?.lagMs || 0;
+  if (stream === 'nirs') {
+    const p = 1000 / Math.max(1, state.nirs.srate || 10);
+    return {
+      delayMs: Math.round(lag + (1.5 * n - 0.5) * p + 180),
+      maxGapMs: Math.max(2500, n * p * 4),
+      holdMs: Math.max(800, Math.round(n * p * 2.5))
+    };
+  }
+  if (stream === 'spo2') {
+    return {
+      delayMs: Math.round(lag + (1.5 * n - 0.5) * 1000 + 250),
+      maxGapMs: Math.max(4500, n * 3500),
+      holdMs: Math.max(1500, n * 1500)
+    };
+  }
+  if (stream === 'hr') {
+    return {
+      delayMs: Math.round(lag + (1.5 * n - 0.5) * 1000 + 300),
+      maxGapMs: Math.max(4500, n * 3500),
+      holdMs: Math.max(1500, n * 1500)
+    };
+  }
+  return {
+    delayMs: Math.round(lag + (1.5 * n - 0.5) * 1100 + 350),
+    maxGapMs: Math.max(5000, n * 3850),
+    holdMs: Math.max(1200, n * 1500)
+  };
 }
-function sliceAndInterpolate(pts, tA, tB, maxGapMs) {
+function sliceAndInterpolate(pts, tA, tB, maxGapMs, holdMs = 0) {
   if (!pts.length || tB <= tA) return [];
-  const out = []; let prev = null;
+  const out = []; let prev = null; let clippedRight = false;
   for (let i = 0; i < pts.length; i++) {
     const cur = pts[i];
     if (cur.t < tA) { prev = cur; continue; }
     if (cur.t > tB) {
+      clippedRight = true;
       if (prev && prev.t < tB && (cur.t - prev.t) <= maxGapMs) {
         if (prev.t < tA) { const fA = (tA - prev.t) / (cur.t - prev.t); out.push({ t: tA, v: prev.v + fA * (cur.v - prev.v), good: cur.good, interp: true }); }
         const fB = (tB - prev.t) / (cur.t - prev.t); out.push({ t: tB, v: prev.v + fB * (cur.v - prev.v), good: cur.good, interp: true });
@@ -1608,6 +1625,10 @@ function sliceAndInterpolate(pts, tA, tB, maxGapMs) {
       const fA = (tA - prev.t) / (cur.t - prev.t); out.push({ t: tA, v: prev.v + fA * (cur.v - prev.v), good: cur.good, interp: true });
     }
     out.push(cur); prev = cur;
+  }
+  if (!clippedRight && holdMs > 0 && prev && prev.t < tB && (tB - prev.t) <= holdMs) {
+    if (out.length === 0) out.push({ t: tA, v: prev.v, good: prev.good, interp: true });
+    out.push({ t: tB, v: prev.v, good: prev.good, interp: true });
   }
   return out;
 }
@@ -1624,12 +1645,19 @@ function drawEventLines(ctx, w, h, tStart, windowMs, layout) {
   }
   ctx.restore();
 }
-function makeSweepTiming(displayNow, winMs, maxGapMs) {
-  const origin = state.sweepOriginMs, elapsed = displayNow - origin, curSweepIdx = Math.floor(elapsed / winMs);
-  const curSweepStart = origin + curSweepIdx * winMs, prevSweepStart = curSweepStart - winMs;
-  const cursorPhase = elapsed - curSweepIdx * winMs, gapMs = winMs * SWEEP_GAP_FRAC, prevMinT = displayNow - winMs + gapMs;
-  const splitPoints = (pts) => ({ prev: sliceAndInterpolate(pts, prevMinT, curSweepStart, maxGapMs), curr: sliceAndInterpolate(pts, curSweepStart, displayNow, maxGapMs) });
-  return { now: displayNow, winMs, curSweepStart, prevSweepStart, cursorPhase, gapMs, prevMinT, maxGapMs, splitPoints };
+function makeSweepTiming(displayNow, winMs, maxGapMs, holdMs = 0) {
+  const origin = state.sweepOriginMs;
+  const elapsed = Math.max(0, displayNow - origin);
+  const curSweepIdx = Math.floor(elapsed / winMs);
+  const curSweepStart = origin + curSweepIdx * winMs;
+  const prevSweepStart = curSweepStart - winMs;
+  const cursorPhase = elapsed - curSweepIdx * winMs;
+  const prevMinT = displayNow - winMs;
+  const splitPoints = (pts) => ({
+    prev: sliceAndInterpolate(pts, prevMinT, curSweepStart, maxGapMs, 0),
+    curr: sliceAndInterpolate(pts, curSweepStart, displayNow, maxGapMs, holdMs)
+  });
+  return { now: displayNow, winMs, curSweepStart, prevSweepStart, cursorPhase, prevMinT, maxGapMs, splitPoints };
 }
 function attachSweepLayout(timing, layout) {
   return {
@@ -1640,23 +1668,21 @@ function attachSweepLayout(timing, layout) {
   };
 }
 function drawSweepCursor(ctx, h, layout, sweep) {
-  const gapPx = Math.max(4, SWEEP_GAP_FRAC * layout.plotW), bandEnd = Math.min(layout.padL + layout.plotW, sweep.cursorX + gapPx);
   ctx.save();
-  if (bandEnd > sweep.cursorX) {
-    const grad = ctx.createLinearGradient(sweep.cursorX, 0, bandEnd, 0);
-    grad.addColorStop(0, 'rgba(8, 13, 20, 0.92)'); grad.addColorStop(1, 'rgba(8, 13, 20, 0)');
-    ctx.fillStyle = grad; ctx.fillRect(sweep.cursorX, 0, bandEnd - sweep.cursorX, h);
-  }
-  ctx.strokeStyle = 'rgba(226, 232, 240, 0.85)'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(sweep.cursorX, 0); ctx.lineTo(sweep.cursorX, h); ctx.stroke();
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.85)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(sweep.cursorX, 0);
+  ctx.lineTo(sweep.cursorX, h);
+  ctx.stroke();
   ctx.restore();
 }
 function drawSweepEventLines(ctx, w, h, layout, sweep) {
   if (!state.events.length) return;
   ctx.save(); ctx.lineWidth = 1.4; ctx.font = 'bold 10px -apple-system, sans-serif';
   for (const ev of state.events) {
-    if (ev.t > sweep.now || ev.t < sweep.now - sweep.winMs) continue;
-    const isCurrent = ev.t >= sweep.curSweepStart; if (!isCurrent && ev.t < sweep.prevMinT) continue;
+    if (ev.t > sweep.now || ev.t < sweep.prevMinT) continue;
+    const isCurrent = ev.t >= sweep.curSweepStart;
     const x = isCurrent ? sweep.xCurr(ev.t) : sweep.xPrev(ev.t), isOxy = ev.source === 'OxySoft';
     ctx.globalAlpha = isCurrent ? 0.92 : 0.42;
     ctx.strokeStyle = isOxy ? '#a78bfa' : '#fb923c'; ctx.fillStyle = isOxy ? '#a78bfa' : '#fb923c';
@@ -1694,9 +1720,9 @@ function drawCharts() {
   const c2 = prepCanvas($('canvas-spo2'));
   if (c2) {
     const { ctx, w, h } = c2; ctx.clearRect(0, 0, w, h);
-    const { delayMs, maxGapMs } = getStreamDisplayParams('spo2', avgN), displayNow = now - delayMs;
+    const { delayMs, maxGapMs, holdMs } = getStreamDisplayParams('spo2', avgN), displayNow = now - delayMs;
     const pts = blockAverageForChart(state.liveSpo2, 'spo2', avgN, displayNow - winMs - maxGapMs);
-    const timing = makeSweepTiming(displayNow, winMs, maxGapMs), split = timing.splitPoints(pts), vis = [...split.prev, ...split.curr];
+    const timing = makeSweepTiming(displayNow, winMs, maxGapMs, holdMs), split = timing.splitPoints(pts), vis = [...split.prev, ...split.curr];
     let minY = 85, maxY = 100;
     if (vis.length) minY = Math.min(90, Math.max(50, Math.floor((Math.min(...vis.map(p => p.v)) - 2) / 5) * 5));
     const layout = drawYScale(ctx, w, h, minY, maxY, (maxY - minY) >= 15 ? 4 : 3), sweep = attachSweepLayout(timing, layout);
@@ -1708,8 +1734,8 @@ function drawCharts() {
   if (c3) {
     const { ctx, w, h } = c3; ctx.clearRect(0, 0, w, h);
     if (state.h10TrendMode === 'rr') {
-      const { delayMs, maxGapMs } = getStreamDisplayParams('rr', avgN), displayNow = now - delayMs, tStart = displayNow - winMs;
-      const pts = sliceAndInterpolate(blockAverageForChart(state.liveRR, 'rr', avgN, tStart - maxGapMs), tStart, displayNow, maxGapMs);
+      const { delayMs, maxGapMs, holdMs } = getStreamDisplayParams('rr', avgN), displayNow = now - delayMs, tStart = displayNow - winMs;
+      const pts = sliceAndInterpolate(blockAverageForChart(state.liveRR, 'rr', avgN, tStart - maxGapMs), tStart, displayNow, maxGapMs, holdMs);
       let minY = 600, maxY = 1200;
       if (pts.length) {
         minY = Math.max(200, Math.floor((Math.min(...pts.map(p => p.v)) - 40) / 50) * 50);
@@ -1734,9 +1760,9 @@ function drawCharts() {
       }
       drawEventLines(ctx, w, h, tStart, winMs, layout);
     } else {
-      const { delayMs, maxGapMs } = getStreamDisplayParams('hr', avgN), displayNow = now - delayMs;
+      const { delayMs, maxGapMs, holdMs } = getStreamDisplayParams('hr', avgN), displayNow = now - delayMs;
       const pts = blockAverageForChart(state.liveH10Hr, 'hr', avgN, displayNow - winMs - maxGapMs);
-      const timing = makeSweepTiming(displayNow, winMs, maxGapMs), split = timing.splitPoints(pts), vis = [...split.prev, ...split.curr];
+      const timing = makeSweepTiming(displayNow, winMs, maxGapMs, holdMs), split = timing.splitPoints(pts), vis = [...split.prev, ...split.curr];
       let minY = 40, maxY = 120;
       if (vis.length) {
         minY = Math.max(30, Math.floor((Math.min(...vis.map(p => p.v)) - 6) / 10) * 10);
@@ -1767,7 +1793,8 @@ function drawCharts() {
   }
 
   const nirsParams = getStreamDisplayParams('nirs', avgN), nirsDisplayNow = now - nirsParams.delayMs;
-  const nirsMinKeepT = nirsDisplayNow - winMs - nirsParams.maxGapMs, nirsTiming = makeSweepTiming(nirsDisplayNow, winMs, nirsParams.maxGapMs);
+  const nirsMinKeepT = nirsDisplayNow - winMs - nirsParams.maxGapMs;
+  const nirsTiming = makeSweepTiming(nirsDisplayNow, winMs, nirsParams.maxGapMs, nirsParams.holdMs);
 
   const cTsi = prepCanvas($('canvas-tsi'));
   if (cTsi) {
@@ -1937,8 +1964,8 @@ function applyIdleButtonLabels() {
   const mode = state.meta.startMode || 'immediate';
   const hasCompleted = Boolean(state.lastCompletedSession);
   if (mode === 'align00') {
-    $('btn-rec-start').textContent = 'Start (next :00)';
-    $('btn-rec-stop').textContent = 'Stop (next :00)';
+    $('btn-rec-start').textContent = 'Start (next min)';
+    $('btn-rec-stop').textContent = 'Stop (next min)';
   } else if (mode === 'oxysoft') {
     $('btn-rec-start').textContent = 'Start (OxySoft)';
     $('btn-rec-stop').textContent = 'Stop';
@@ -1950,7 +1977,7 @@ function applyIdleButtonLabels() {
   $('btn-rec-next').style.display = hasCompleted ? '' : 'none';
   if (!hasCompleted) {
     $('chrono-session-sub').textContent =
-      mode === 'align00' ? 'Starts at next :00' :
+      mode === 'align00' ? 'Starts at next minute' :
       mode === 'oxysoft' ? 'Starts with OxySoft' : 'Starts immediately';
   }
 }
@@ -2057,7 +2084,7 @@ function beginActualRecording(fromOxySoft = false) {
   $('chrono-session-lbl').textContent = 'Session Chrono'; $('chrono-session-box').className = 'chrono-box live';
   $('chrono-session').textContent = '00:00'; $('chrono-session-sub').textContent = `Started ${fmtClockHMS(state.recStartMs)}`;
   $('btn-add-event').disabled = false;
-  $('btn-rec-stop').textContent = state.meta.startMode === 'align00' ? 'Stop (next :00)' : 'Stop';
+  $('btn-rec-stop').textContent = state.meta.startMode === 'align00' ? 'Stop (next min)' : 'Stop';
   updateEventsUI();
   showToast(fromOxySoft
     ? `OxySoft detected — recording started (${fmtClockHMS(state.recStartMs)})`
@@ -2080,7 +2107,7 @@ function cancelArmedStop() {
   state.stopping = false; state.scheduledStopMs = 0;
   $('rec-dot').className = 'rec-dot live'; $('rec-label').textContent = `REC · ${state.meta.prefix}`;
   $('chrono-session-lbl').textContent = 'Session Chrono'; $('chrono-session-box').className = 'chrono-box live';
-  $('btn-rec-stop').textContent = state.meta.startMode === 'align00' ? 'Stop (next :00)' : 'Stop'; updateTimers(); showToast('Stop cancelled');
+  $('btn-rec-stop').textContent = state.meta.startMode === 'align00' ? 'Stop (next min)' : 'Stop'; updateTimers(); showToast('Stop cancelled');
 }
 function updateEventRPreview() { if (state.pendingEvent) $('event-r-preview').textContent = `CSV value: ${formatEventForR(state.pendingEvent.letter, $('inp-event-name').value)}`; }
 function openEventPopup() {
@@ -2337,14 +2364,6 @@ async function openLogView() {
 window.exportLoggedSession = async (id) => { const s = (await getAllSessionsDB()).find(x => x.id === id); if (s) openSaveModal(s); };
 window.removeLoggedSession = async (id) => { await deleteSessionDB(id); await refreshLogBadge(); openLogView(); };
 
-function updateStartModeHighlight() {
-  document.querySelectorAll('.start-mode-opt').forEach(lbl => {
-    const r = lbl.querySelector('input[type="radio"]');
-    lbl.classList.toggle('selected', Boolean(r && r.checked));
-  });
-}
-document.querySelectorAll('input[name="start-mode"]').forEach(r => r.addEventListener('change', updateStartModeHighlight));
-
 function updateSetupPreview() {
   const prefix = `${sanitize($('inp-id').value)}_${sanitize($('inp-protocol').value)}_${sanitize($('inp-day').value)}`;
   $('setup-preview').textContent = `Folder: ${prefix}_data.zip · Files: _summary.csv, _ppg.csv, _spo2.csv, _rr.csv, _nirs.csv`;
@@ -2371,14 +2390,14 @@ $('btn-test-oxy-event').addEventListener('click', () => {
 });
 $('btn-apply-nirs-map').addEventListener('click', () => { state.nirs.map = autoMapNirsChannels(state.nirs.channels); renderNirsChannelsLog(); showToast('NIRS channel mapping updated'); });
 
-$('btn-start-open').addEventListener('click', () => { updateSetupPreview(); updateStartModeHighlight(); showView('view-setup'); });
+$('btn-start-open').addEventListener('click', () => { updateSetupPreview(); showView('view-setup'); });
 $('btn-open-log').addEventListener('click', openLogView);
 $('btn-log-back').addEventListener('click', () => showView('view-home'));
 $('btn-setup-back').addEventListener('click', () => showView('view-home'));
 $('btn-to-reading').addEventListener('click', () => {
   const investigator = $('inp-investigator').value.trim();
   const id = sanitize($('inp-id').value), protocol = sanitize($('inp-protocol').value), day = sanitize($('inp-day').value);
-  const startMode = document.querySelector('input[name="start-mode"]:checked')?.value || 'immediate';
+  const startMode = $('inp-start-mode').value || 'immediate';
   const round5s = $('chk-round-5s').checked;
   const trendMin = Math.max(1, Math.min(10, parseInt($('inp-trend-min').value, 10) || 1));
   state.meta = { investigator, id, protocol, day, prefix: `${id}_${protocol}_${day}`, startMode, round5s, trendMin };
@@ -2395,7 +2414,7 @@ $('btn-add-event').addEventListener('click', openEventPopup);
 $('btn-rec-stop').addEventListener('click', handleStopButton);
 
 if (!navigator.bluetooth) $('ble-warn').style.display = 'block';
-loadPersistedSettings(); refreshLogBadge(); updateSensorUI(); updateStartModeHighlight();
+loadPersistedSettings(); refreshLogBadge(); updateSensorUI();
 </script>
 </body>
 </html>
