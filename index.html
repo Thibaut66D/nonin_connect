@@ -358,7 +358,7 @@
 <body>
 
 <header>
-  <div class="brand">OxHRV Monitor <span class="small">v2.4 · NIRS</span></div>
+  <div class="brand">OxHRV Monitor <span class="small">v2.5 · NIRS</span></div>
   <div class="header-right">
     <span class="pill"><span id="hdr-ox-dot" class="dot"></span>WristOx</span>
     <span class="pill"><span id="hdr-h10-dot" class="dot"></span>H10</span>
@@ -410,7 +410,7 @@
         <input id="inp-protocol" type="text" placeholder="e.g. hypoxia" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
       </div>
       <div class="field">
-        <label for="inp-day">Day</label>
+        <label for="inp-day">Day / Session</label>
         <input id="inp-day" type="text" placeholder="e.g. day1" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
       </div>
       <div class="field">
@@ -430,19 +430,19 @@
       </div>
       <div class="sensor-row" style="margin-top:4px;margin-bottom:8px;">
         <label class="checkbox-label">
-          <input type="checkbox" id="chk-align-00" checked />
+          <input type="checkbox" id="chk-align-00" />
           Start and end at :00
         </label>
         <div class="small" style="margin-top:4px;">When unchecked, recording starts and stops immediately when you click Start / Stop.</div>
       </div>
       <div class="sensor-row" style="margin-top:0;margin-bottom:10px;">
         <label class="checkbox-label">
-          <input type="checkbox" id="chk-round-5s" checked />
+          <input type="checkbox" id="chk-round-5s" />
           Round event time to nearest 5 s
         </label>
         <div class="small" style="margin-top:4px;">When unchecked, events record the exact second you click Event.</div>
       </div>
-      <div class="small mono" id="setup-preview">Folder: id_protocol_day_data.zip · Files: id_protocol_day_ppg.csv, _spo2.csv, _rr.csv, _nirs.csv, _summary.csv</div>
+      <div class="small mono" id="setup-preview">Folder: id_protocol_day_data.zip · Files: _summary.csv, _ppg.csv, _spo2.csv, _rr.csv, _nirs.csv</div>
     </div>
 
     <div class="stack">
@@ -466,7 +466,7 @@
         <div id="chrono-session-box" class="chrono-box">
           <div class="chrono-text">
             <div class="chrono-lbl" id="chrono-session-lbl">Session Timer</div>
-            <div class="chrono-sub mono" id="chrono-session-sub">Starts at next :00</div>
+            <div class="chrono-sub mono" id="chrono-session-sub">Starts immediately</div>
           </div>
           <div class="chrono-val" id="chrono-session">00:00</div>
         </div>
@@ -604,12 +604,12 @@
     <!-- EQUAL-WIDTH CONTROLS PINNED AT BOTTOM -->
     <div id="controls-preview" class="controls-bar">
       <button id="btn-reading-back" class="btn btn-secondary">Back</button>
-      <button id="btn-rec-start" class="btn btn-green">Start (next :00)</button>
+      <button id="btn-rec-start" class="btn btn-green">Start</button>
       <button id="btn-rec-next" class="btn" style="display:none;">Next</button>
     </div>
     <div id="controls-recording" class="controls-bar" style="display:none;">
       <button id="btn-add-event" class="btn btn-orange">Event</button>
-      <button id="btn-rec-stop" class="btn btn-red">Stop (next :00)</button>
+      <button id="btn-rec-stop" class="btn btn-red">Stop</button>
     </div>
   </section>
 
@@ -831,33 +831,33 @@
     <p class="small" id="save-summary" style="margin-top:0;margin-bottom:4px;"></p>
     <p class="small mono" id="save-share-title" style="margin-top:0;margin-bottom:12px;color:var(--blue);"></p>
 
-    <div id="field-fn-ppg" class="field">
-      <label for="save-fn-ppg">PPG File (ppg_raw, event)</label>
-      <input id="save-fn-ppg" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
-    </div>
-    <div id="field-fn-spo2" class="field">
-      <label for="save-fn-spo2">SpO₂ File (spo2_pct, event)</label>
-      <input id="save-fn-spo2" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
-    </div>
-    <div id="field-fn-rr" class="field">
-      <label for="save-fn-rr">R-R File (h10_rr_ms, event)</label>
-      <input id="save-fn-rr" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
-    </div>
-    <div id="field-fn-nirs" class="field">
-      <label for="save-fn-nirs">NIRS File (tsi_pct, tsi_ff_pct, tx1–tx3 o2hb/hhb, event)</label>
-      <input id="save-fn-nirs" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
-    </div>
     <div id="field-fn-summary" class="field">
       <label for="save-fn-summary">Summary File (export, WristOx, H10, OxySoft-style NIRS report)</label>
       <input id="save-fn-summary" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
     </div>
+    <div id="field-fn-ppg" class="field">
+      <label for="save-fn-ppg">PPG File (time_s, ppg_raw, event)</label>
+      <input id="save-fn-ppg" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
+    </div>
+    <div id="field-fn-spo2" class="field">
+      <label for="save-fn-spo2">SpO₂ File (time_s, spo2_pct, event)</label>
+      <input id="save-fn-spo2" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
+    </div>
+    <div id="field-fn-rr" class="field">
+      <label for="save-fn-rr">R-R File (time_s, h10_rr_ms, event)</label>
+      <input id="save-fn-rr" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
+    </div>
+    <div id="field-fn-nirs" class="field">
+      <label for="save-fn-nirs">NIRS File (time_s, tsi_pct, tsi_ff_pct, tx1–tx3 o2hb/hhb, event)</label>
+      <input id="save-fn-nirs" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
+    </div>
 
     <div class="toggle-grid">
+      <button type="button" id="tog-summary" class="file-toggle active">✓ Summary</button>
       <button type="button" id="tog-ppg" class="file-toggle active">✓ PPG</button>
       <button type="button" id="tog-spo2" class="file-toggle active">✓ SpO₂</button>
       <button type="button" id="tog-rr" class="file-toggle active">✓ R-R</button>
       <button type="button" id="tog-nirs" class="file-toggle active">✓ NIRS</button>
-      <button type="button" id="tog-summary" class="file-toggle active">✓ Summary</button>
     </div>
 
     <div class="stack" style="gap:8px;">
@@ -935,7 +935,7 @@ const state = {
     quality: 'off', lastPacketMs: 0
   },
   sim: { active: false, timers: [] },
-  meta: { id: '', protocol: '', day: '', prefix: 'id_protocol_day', align00: true, round5s: true, trendMin: 1 },
+  meta: { id: '', protocol: '', day: '', prefix: 'id_protocol_day', align00: false, round5s: false, trendMin: 1 },
   sweepOriginMs: Date.now(),
   h10TrendMode: 'rr',
   txViewMode: 1,
@@ -959,7 +959,7 @@ const state = {
   events: [],
   pendingEvent: null,
   activeExportSession: null,
-  exportSel: { ppg: true, spo2: true, rr: true, nirs: true, summary: true }
+  exportSel: { summary: true, ppg: true, spo2: true, rr: true, nirs: true }
 };
 
 // ==================== HELPERS ====================
@@ -1071,6 +1071,10 @@ function fmtDur(sec) {
 }
 function fmtNum(v, decimals = 1) {
   return (v == null || !Number.isFinite(v)) ? '--' : v.toFixed(decimals);
+}
+function fmtTimeSec(val, maxDecimals = 4) {
+  if (val == null || !Number.isFinite(val)) return '';
+  return String(Number(val.toFixed(maxDecimals)));
 }
 function parseElapsedToSec(str) {
   const s = (str || '').trim();
@@ -3101,19 +3105,19 @@ function buildSummaryCSV(sess, exportSel, filenames) {
     row('Export Summary', 'Session Duration', sess.durationSec, 's'),
     row('Export Summary', 'Participant ID', sess.meta?.id || '', ''),
     row('Export Summary', 'Protocol', sess.meta?.protocol || '', ''),
-    row('Export Summary', 'Day', sess.meta?.day || '', ''),
-    row('Export Summary', 'Start and end at :00', sess.meta?.align00 === false ? 'No' : 'Yes', ''),
-    row('Export Summary', 'Round event time to 5s', sess.meta?.round5s === false ? 'No' : 'Yes', ''),
+    row('Export Summary', 'Day / Session', sess.meta?.day || '', ''),
+    row('Export Summary', 'Start and end at :00', sess.meta?.align00 ? 'Yes' : 'No', ''),
+    row('Export Summary', 'Round event time to 5s', sess.meta?.round5s ? 'Yes' : 'No', ''),
     row('Export Summary', 'Events Count', (sess.events || []).length, ''),
     row(),
     // 2. Exported Files
     row('Exported Files', 'Name', 'Status', ''),
     row('Exported Files', `${exportName}.zip`, 'exported', ''),
+    row('Exported Files', filenames.summary, exportSel.summary ? 'exported' : 'not_exported', ''),
     row('Exported Files', filenames.ppg, exportSel.ppg ? 'exported' : 'not_exported', ''),
     row('Exported Files', filenames.spo2, exportSel.spo2 ? 'exported' : 'not_exported', ''),
     row('Exported Files', filenames.rr, exportSel.rr ? 'exported' : 'not_exported', ''),
     row('Exported Files', filenames.nirs, exportSel.nirs ? 'exported' : 'not_exported', ''),
-    row('Exported Files', filenames.summary, exportSel.summary ? 'exported' : 'not_exported', ''),
     row(),
     // 3. WristOx Summary
     row('WristOx Summary', 'Brand', ox.brand || 'Nonin', ''),
@@ -3172,36 +3176,49 @@ function buildSummaryCSV(sess, exportSel, filenames) {
 }
 
 function buildCSVs(sess, exportSel, filenames) {
+  const ppgHz = sess.devices?.ox?.ppgHz || 75;
+  const spo2Hz = sess.devices?.ox?.spo2Hz || 1;
+  const nirsHz = sess.devices?.nirs?.srate || 10;
+
+  // PPG (fixed 75 Hz time_s: 0, 0.0133, 0.0267, ...)
   const ppgMap = mapEventsToNearest(sess.ppg || [], sess.events, 3000);
-  const ppgLines = ['ppg_raw,event'];
+  const ppgLines = ['time_s,ppg_raw,event'];
   (sess.ppg || []).forEach((r, i) => {
+    const tSec = fmtTimeSec(i / ppgHz, 4);
     const val = (r.v !== undefined ? r.v : r.ir);
-    ppgLines.push(`${csvCell(val)},${csvCell(ppgMap.map.get(i) || '')}`);
+    ppgLines.push(`${csvCell(tSec)},${csvCell(val)},${csvCell(ppgMap.map.get(i) || '')}`);
   });
-  ppgMap.unmapped.forEach(ev => ppgLines.push(`,${csvCell(getEventTag(ev))}`));
+  ppgMap.unmapped.forEach(ev => ppgLines.push(`${csvCell(fmtTimeSec(ev.elapsed, 3))},,${csvCell(getEventTag(ev))}`));
 
+  // SpO2 (fixed 1 Hz time_s: 0, 1, 2, ...)
   const spo2Map = mapEventsToNearest(sess.spo2 || [], sess.events, 3000);
-  const spo2Lines = ['spo2_pct,event'];
+  const spo2Lines = ['time_s,spo2_pct,event'];
   (sess.spo2 || []).forEach((r, i) => {
-    spo2Lines.push(`${csvCell(r.spo2 ?? '')},${csvCell(spo2Map.map.get(i) || '')}`);
+    const tSec = fmtTimeSec(i / spo2Hz, 3);
+    spo2Lines.push(`${csvCell(tSec)},${csvCell(r.spo2 ?? '')},${csvCell(spo2Map.map.get(i) || '')}`);
   });
-  spo2Map.unmapped.forEach(ev => spo2Lines.push(`,${csvCell(getEventTag(ev))}`));
+  spo2Map.unmapped.forEach(ev => spo2Lines.push(`${csvCell(fmtTimeSec(ev.elapsed, 3))},,${csvCell(getEventTag(ev))}`));
 
+  // Polar H10 R-R (beat-to-beat elapsed time_s from session start)
   const h10Rows = (sess.rr || [])
     .filter(r => !r.src || r.src === 'H10' || r.src === 'Polar_H10')
     .sort((a, b) => a.t - b.t);
   const rrMap = mapEventsToNearest(h10Rows, sess.events, 3000);
-  const rrLines = ['h10_rr_ms,event'];
+  const rrLines = ['time_s,h10_rr_ms,event'];
   h10Rows.forEach((r, i) => {
-    rrLines.push(`${csvCell(r.ms)},${csvCell(rrMap.map.get(i) || '')}`);
+    const tSec = fmtTimeSec(Math.max(0, (r.t - sess.startMs) / 1000), 3);
+    rrLines.push(`${csvCell(tSec)},${csvCell(r.ms)},${csvCell(rrMap.map.get(i) || '')}`);
   });
-  rrMap.unmapped.forEach(ev => rrLines.push(`,${csvCell(getEventTag(ev))}`));
+  rrMap.unmapped.forEach(ev => rrLines.push(`${csvCell(fmtTimeSec(ev.elapsed, 3))},,${csvCell(getEventTag(ev))}`));
 
+  // PortaMon NIRS (fixed sample-rate time_s: 0, 0.1, 0.2, 0.3, ... at 10 Hz)
   const nirsRows = sess.nirs || [];
   const nirsMap = mapEventsToNearest(nirsRows, sess.events, 3000);
-  const nirsLines = ['tsi_pct,tsi_ff_pct,tx1_o2hb,tx1_hhb,tx2_o2hb,tx2_hhb,tx3_o2hb,tx3_hhb,event'];
+  const nirsLines = ['time_s,tsi_pct,tsi_ff_pct,tx1_o2hb,tx1_hhb,tx2_o2hb,tx2_hhb,tx3_o2hb,tx3_hhb,event'];
   nirsRows.forEach((r, i) => {
+    const tSec = fmtTimeSec(i / nirsHz, 4);
     nirsLines.push([
+      csvCell(tSec),
       csvCell(r.tsi ?? ''),
       csvCell(r.tsiFf ?? ''),
       csvCell(r.tx1O2 ?? ''),
@@ -3213,24 +3230,24 @@ function buildCSVs(sess, exportSel, filenames) {
       csvCell(nirsMap.map.get(i) || '')
     ].join(','));
   });
-  nirsMap.unmapped.forEach(ev => nirsLines.push(`,,,,,,,,${csvCell(getEventTag(ev))}`));
+  nirsMap.unmapped.forEach(ev => nirsLines.push(`${csvCell(fmtTimeSec(ev.elapsed, 3))},,,,,,,,,${csvCell(getEventTag(ev))}`));
 
   return {
+    summary: buildSummaryCSV(sess, exportSel, filenames),
     ppg: ppgLines.join('\n') + '\n',
     spo2: spo2Lines.join('\n') + '\n',
     rr: rrLines.join('\n') + '\n',
-    nirs: nirsLines.join('\n') + '\n',
-    summary: buildSummaryCSV(sess, exportSel, filenames)
+    nirs: nirsLines.join('\n') + '\n'
   };
 }
 
 function updateExportToggleUI() {
   const configs = [
+    { key: 'summary', btn: 'tog-summary', field: 'field-fn-summary', label: 'Summary' },
     { key: 'ppg', btn: 'tog-ppg', field: 'field-fn-ppg', label: 'PPG' },
     { key: 'spo2', btn: 'tog-spo2', field: 'field-fn-spo2', label: 'SpO₂' },
     { key: 'rr', btn: 'tog-rr', field: 'field-fn-rr', label: 'R-R' },
-    { key: 'nirs', btn: 'tog-nirs', field: 'field-fn-nirs', label: 'NIRS' },
-    { key: 'summary', btn: 'tog-summary', field: 'field-fn-summary', label: 'Summary' }
+    { key: 'nirs', btn: 'tog-nirs', field: 'field-fn-nirs', label: 'NIRS' }
   ];
   let any = false;
   for (const c of configs) {
@@ -3251,13 +3268,13 @@ function getSessionPrefixLower(sess) {
 function openSaveModal(sess) {
   if (!sess) return;
   state.activeExportSession = sess;
-  state.exportSel = { ppg: true, spo2: true, rr: true, nirs: true, summary: true };
+  state.exportSel = { summary: true, ppg: true, spo2: true, rr: true, nirs: true };
   const p = getSessionPrefixLower(sess);
+  $('save-fn-summary').value = `${p}_summary.csv`;
   $('save-fn-ppg').value = `${p}_ppg.csv`;
   $('save-fn-spo2').value = `${p}_spo2.csv`;
   $('save-fn-rr').value = `${p}_rr.csv`;
   $('save-fn-nirs').value = `${p}_nirs.csv`;
-  $('save-fn-summary').value = `${p}_summary.csv`;
   $('save-modal-title').textContent = IS_IOS ? 'Share Recording' : 'Export Recording';
   $('btn-export-share').textContent = IS_IOS ? 'Share Folder (.zip)' : 'Download Folder (.zip)';
   $('save-share-title').textContent = `Folder: ${p}_data.zip (${p}_data/)`;
@@ -3274,8 +3291,9 @@ function getSelectedExportFiles() {
   const sess = state.activeExportSession;
   if (!sess) return [];
   const p = getSessionPrefixLower(sess);
+  const order = ['summary', 'ppg', 'spo2', 'rr', 'nirs'];
   const filenames = {};
-  for (const key of ['ppg', 'spo2', 'rr', 'nirs', 'summary']) {
+  for (const key of order) {
     const inp = $(`save-fn-${key}`);
     const fn = cleanCsvFilename(inp.value, `${p}_${key}.csv`);
     inp.value = fn;
@@ -3283,7 +3301,7 @@ function getSelectedExportFiles() {
   }
   const csvs = buildCSVs(sess, state.exportSel, filenames);
   const out = [];
-  for (const key of ['ppg', 'spo2', 'rr', 'nirs', 'summary']) {
+  for (const key of order) {
     if (state.exportSel[key]) {
       out.push({ name: filenames[key], content: csvs[key] });
     }
@@ -3330,11 +3348,11 @@ $('btn-export-home').addEventListener('click', () => {
   showView('view-home');
 });
 
+$('tog-summary').addEventListener('click', () => { state.exportSel.summary = !state.exportSel.summary; updateExportToggleUI(); });
 $('tog-ppg').addEventListener('click', () => { state.exportSel.ppg = !state.exportSel.ppg; updateExportToggleUI(); });
 $('tog-spo2').addEventListener('click', () => { state.exportSel.spo2 = !state.exportSel.spo2; updateExportToggleUI(); });
 $('tog-rr').addEventListener('click', () => { state.exportSel.rr = !state.exportSel.rr; updateExportToggleUI(); });
 $('tog-nirs').addEventListener('click', () => { state.exportSel.nirs = !state.exportSel.nirs; updateExportToggleUI(); });
-$('tog-summary').addEventListener('click', () => { state.exportSel.summary = !state.exportSel.summary; updateExportToggleUI(); });
 
 // ==================== LOG VIEW ====================
 async function openLogView() {
@@ -3381,7 +3399,7 @@ window.removeLoggedSession = async (id) => {
 // ==================== NAVIGATION & WIRING ====================
 function updateSetupPreview() {
   const prefix = `${sanitize($('inp-id').value)}_${sanitize($('inp-protocol').value)}_${sanitize($('inp-day').value)}`;
-  $('setup-preview').textContent = `Folder: ${prefix}_data.zip · Files: ${prefix}_ppg.csv, _spo2.csv, _rr.csv, _nirs.csv, _summary.csv`;
+  $('setup-preview').textContent = `Folder: ${prefix}_data.zip · Files: _summary.csv, _ppg.csv, _spo2.csv, _rr.csv, _nirs.csv`;
 }
 ['inp-id', 'inp-protocol', 'inp-day'].forEach(id => $(id).addEventListener('input', updateSetupPreview));
 
