@@ -6,147 +6,68 @@
 <title>OxHRV + NIRS Monitor</title>
 <style>
   :root {
-    --bg: #0b111a;
-    --card: #131c2b;
-    --card2: #1a2639;
-    --border: #26344a;
-    --text: #eef4ff;
-    --muted: #8ea1bd;
-    --blue: #38bdf8;
-    --blue-bg: rgba(56, 189, 248, 0.14);
-    --orange: #fb923c;
-    --orange-bg: rgba(251, 146, 60, 0.16);
-    --green: #34d399;
-    --red: #f87171;
-    --purple: #a78bfa;
-    --amber: #fbbf24;
-    --accent: #2563eb;
+    --bg: #0b111a; --card: #131c2b; --card2: #1a2639; --border: #26344a;
+    --text: #eef4ff; --muted: #8ea1bd; --blue: #38bdf8; --blue-bg: rgba(56, 189, 248, 0.14);
+    --orange: #fb923c; --orange-bg: rgba(251, 146, 60, 0.16);
+    --green: #34d399; --red: #f87171; --purple: #a78bfa; --amber: #fbbf24; --accent: #2563eb;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; }
   body {
-    margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    padding-bottom: env(safe-area-inset-bottom, 16px);
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); padding-bottom: env(safe-area-inset-bottom, 16px);
   }
-  body.reading-mode {
-    height: 100vh;
-    height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    padding-bottom: 0;
-  }
+  body.reading-mode { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
   header {
     position: sticky; top: 0; z-index: 20; flex-shrink: 0;
     display: flex; align-items: center; justify-content: space-between;
-    padding: 5px 12px;
-    background: rgba(11, 17, 26, 0.92);
-    backdrop-filter: blur(10px);
+    padding: 5px 12px; background: rgba(11, 17, 26, 0.92); backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border);
   }
   .brand { font-weight: 700; font-size: 14px; letter-spacing: 0.2px; }
   .header-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .pill {
-    display: inline-flex; align-items: center; gap: 5px;
-    font-size: 10.5px; font-weight: 600;
-    padding: 3px 7px; border-radius: 999px;
-    background: var(--card2); border: 1px solid var(--border); color: var(--muted);
+    display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 600;
+    padding: 3px 7px; border-radius: 999px; background: var(--card2); border: 1px solid var(--border); color: var(--muted);
   }
   .dot { width: 6px; height: 6px; border-radius: 50%; background: #475569; }
   .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
   .dot.sim { background: var(--blue); }
   .icon-btn {
-    width: 30px; height: 30px; border-radius: 8px;
-    border: 1px solid var(--border); background: var(--card2); color: var(--text);
-    font-size: 14px; display: inline-flex; align-items: center; justify-content: center;
-    cursor: pointer;
+    width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--card2); color: var(--text); font-size: 14px;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
   }
   main { max-width: 760px; width: 100%; margin: 0 auto; padding: 14px; }
   body.reading-mode main {
-    max-width: 1600px;
-    flex: 1 1 0;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
+    max-width: 1600px; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column;
     padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
   }
   .view { display: none; }
   .view.active { display: block; }
-  #view-reading.active {
-    flex: 1 1 0;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    overflow-y: auto;
-  }
-  .reading-columns {
-    flex: 1 1 0;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .reading-col {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-height: 0;
-  }
+  #view-reading.active { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+  .reading-columns { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+  .reading-col { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
   @media (min-width: 900px) {
     #view-reading.active { overflow: hidden; }
-    .reading-columns {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .reading-columns.single-col {
-      grid-template-columns: 1fr;
-      max-width: 760px;
-      width: 100%;
-      margin: 0 auto;
-    }
-    .reading-col {
-      flex: 1 1 0;
-      min-height: 0;
-    }
+    .reading-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .reading-columns.single-col { grid-template-columns: 1fr; max-width: 760px; width: 100%; margin: 0 auto; }
+    .reading-col { flex: 1 1 0; min-height: 0; }
   }
-  .card {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 12px; padding: 14px; margin-bottom: 12px;
-  }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
   .banner-warn {
-    background: var(--orange-bg);
-    border: 1px solid rgba(251, 146, 60, 0.45);
-    color: var(--orange);
-    border-radius: 12px;
-    padding: 10px 12px;
-    font-size: 13px;
-    margin-bottom: 12px;
-    display: none;
+    background: var(--orange-bg); border: 1px solid rgba(251, 146, 60, 0.45); color: var(--orange);
+    border-radius: 12px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; display: none;
   }
-  .sensor-card {
-    flex: 1 1 0;
-    min-height: 150px;
-    display: flex;
-    flex-direction: column;
-    padding: 7px 9px;
-    margin-bottom: 0;
-  }
-  @media (min-width: 900px) {
-    .sensor-card { min-height: 0; }
-  }
+  .sensor-card { flex: 1 1 0; min-height: 150px; display: flex; flex-direction: column; padding: 7px 9px; margin-bottom: 0; }
+  @media (min-width: 900px) { .sensor-card { min-height: 0; } }
   .card.sig-good { border-color: var(--blue); box-shadow: 0 0 0 1px rgba(56,189,248,0.25) inset; }
   .card.sig-poor { border-color: var(--orange); box-shadow: 0 0 0 1px rgba(251,146,60,0.3) inset; }
   h2 { margin: 0 0 12px; font-size: 18px; }
   h3 { margin: 0; font-size: 12px; color: var(--muted); font-weight: 600; }
   .btn {
-    width: 100%; padding: 12px 14px; border-radius: 10px; border: none;
-    font-size: 14px; font-weight: 700; cursor: pointer; color: #fff;
-    background: var(--accent); transition: opacity 0.15s;
+    width: 100%; padding: 12px 14px; border-radius: 10px; border: none; font-size: 14px; font-weight: 700;
+    cursor: pointer; color: #fff; background: var(--accent); transition: opacity 0.15s;
   }
   .btn:active { opacity: 0.82; }
   .btn:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -156,12 +77,7 @@
   .btn-red { background: #dc2626; }
   .btn-sm { width: auto; padding: 7px 11px; font-size: 12.5px; border-radius: 8px; }
   .stack { display: flex; flex-direction: column; gap: 10px; }
-  .controls-bar {
-    flex-shrink: 0;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
+  .controls-bar { flex-shrink: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .controls-bar .btn { padding: 8px 10px; font-size: 13.5px; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .row-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -170,103 +86,55 @@
   .field label { font-size: 13px; color: var(--muted); font-weight: 600; }
   input[type="text"], input[type="number"], select {
     width: 100%; padding: 10px 12px; border-radius: 10px;
-    border: 1px solid var(--border); background: var(--bg); color: var(--text);
-    font-size: 15px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 15px;
   }
-  .metrics-grid {
-    display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 4px;
-    flex-shrink: 0;
-  }
+  .metrics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 4px; flex-shrink: 0; }
   .metric-box {
     display: flex; align-items: center; justify-content: space-between; gap: 6px;
-    background: var(--card2); border-radius: 8px; padding: 4px 8px;
-    border: 1px solid var(--border);
-    min-width: 0;
+    background: var(--card2); border-radius: 8px; padding: 4px 8px; border: 1px solid var(--border); min-width: 0;
   }
   .metric-label {
     font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px;
-    display: inline-flex; align-items: center; gap: 4px;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .legend-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
-  .metric-val {
-    font-size: 17px; font-weight: 800; line-height: 1;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap; flex-shrink: 0;
-  }
+  .metric-val { font-size: 17px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
   .metric-unit { font-size: 10px; font-weight: 600; color: var(--muted); margin-left: 2px; }
-  .sig-badge {
-    font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
-  }
+  .sig-badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
   .sig-badge.good { background: var(--blue-bg); color: var(--blue); border: 1px solid rgba(56,189,248,0.4); }
   .sig-badge.poor { background: var(--orange-bg); color: var(--orange); border: 1px solid rgba(251,146,60,0.45); }
   .sig-badge.off { background: var(--card2); color: var(--muted); }
-  .chart-wrap {
-    flex: 1 1 0;
-    min-height: 82px;
-    position: relative;
-  }
-  .swipe-chart {
-    touch-action: pan-y;
-    cursor: grab;
-    user-select: none;
-  }
+  .chart-wrap { flex: 1 1 0; min-height: 82px; position: relative; }
+  .swipe-chart { touch-action: pan-y; cursor: grab; user-select: none; }
   .swipe-chart:active { cursor: grabbing; }
-  .chart-wrap canvas {
-    width: 100%; height: 100%; display: block;
-    background: #080d14; border-radius: 8px; border: 1px solid var(--border);
-  }
-  .graph-tabs {
-    display: inline-flex; align-items: center; gap: 4px;
-  }
+  .chart-wrap canvas { width: 100%; height: 100%; display: block; background: #080d14; border-radius: 8px; border: 1px solid var(--border); }
+  .graph-tabs { display: inline-flex; align-items: center; gap: 4px; }
   .graph-tab {
     padding: 2px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
-    border: 1px solid var(--border); background: var(--card2); color: var(--muted);
-    cursor: pointer; transition: all 0.15s;
+    border: 1px solid var(--border); background: var(--card2); color: var(--muted); cursor: pointer; transition: all 0.15s;
   }
-  .graph-tab.active {
-    background: var(--blue-bg); border-color: var(--blue); color: var(--blue);
-  }
-  .loc-block {
-    margin-top: 8px;
-    padding-top: 8px;
-    border-top: 1px solid var(--border);
-  }
-  .loc-title {
-    font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 6px;
-  }
-  .loc-grid {
-    display: grid; gap: 6px;
-  }
+  .graph-tab.active { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); }
+  .loc-block { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+  .loc-title { font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+  .loc-grid { display: grid; gap: 6px; }
   .loc-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
   .loc-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
   .loc-btn {
     padding: 7px 8px; border-radius: 8px; font-size: 12px; font-weight: 700;
-    border: 1px solid var(--border); background: var(--bg); color: var(--muted);
-    cursor: pointer; transition: all 0.15s;
+    border: 1px solid var(--border); background: var(--bg); color: var(--muted); cursor: pointer; transition: all 0.15s;
   }
-  .loc-btn.active {
-    background: var(--blue-bg); border-color: var(--blue); color: var(--blue);
-  }
-  .rec-panel {
-    flex-shrink: 0;
-    padding: 5px 8px; border-radius: 10px;
-    background: var(--card2); border: 1px solid var(--border);
-  }
+  .loc-btn.active { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); }
+  .rec-panel { flex-shrink: 0; padding: 5px 8px; border-radius: 10px; background: var(--card2); border: 1px solid var(--border); }
   .rec-indicator { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 11px; }
   .rec-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
   .rec-dot.armed { background: var(--amber); animation: pulse 0.8s infinite; }
   .rec-dot.live { background: var(--red); animation: pulse 1s infinite; }
   .rec-dot.done { background: var(--green); }
   @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
-  .chrono-grid {
-    display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 4px;
-  }
+  .chrono-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 4px; }
   .chrono-box {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    background: var(--bg); border: 1px solid var(--border);
-    border-radius: 8px; padding: 4px 9px;
-    min-width: 0;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 4px 9px; min-width: 0;
   }
   .chrono-box.armed { border-color: var(--amber); }
   .chrono-box.live { border-color: var(--red); }
@@ -276,81 +144,56 @@
   .chrono-lbl { font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; font-weight: 600; }
   .chrono-sub { font-size: 9.5px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .chrono-val {
-    font-size: 18px; font-weight: 800; line-height: 1;
-    font-variant-numeric: tabular-nums;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    white-space: nowrap; flex-shrink: 0;
+    font-size: 18px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; flex-shrink: 0;
   }
   .events-strip {
-    flex-shrink: 0;
-    display: flex; align-items: center; gap: 8px;
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 8px; padding: 4px 8px;
+    flex-shrink: 0; display: flex; align-items: center; gap: 8px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px;
   }
-  .events-scroll {
-    display: flex; align-items: center; gap: 5px;
-    overflow-x: auto; white-space: nowrap; flex: 1;
-    scrollbar-width: none;
-  }
+  .events-scroll { display: flex; align-items: center; gap: 5px; overflow-x: auto; white-space: nowrap; flex: 1; scrollbar-width: none; }
   .events-scroll::-webkit-scrollbar { display: none; }
   .event-chip {
     display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
-    background: var(--card2); border: 1px solid var(--border);
-    padding: 2px 7px; border-radius: 999px; font-size: 10.5px;
+    background: var(--card2); border: 1px solid var(--border); padding: 2px 7px; border-radius: 999px; font-size: 10.5px;
   }
+  .event-chip.oxy { border-color: rgba(167, 139, 250, 0.55); }
   .modal-backdrop {
-    position: fixed; inset: 0; z-index: 50;
-    background: rgba(0, 0, 0, 0.72);
+    position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.72);
     display: none; align-items: flex-end; justify-content: center; padding: 12px;
   }
   .modal-backdrop.open { display: flex; }
   @media (min-width: 600px) { .modal-backdrop { align-items: center; } }
   .modal {
     width: 100%; max-width: 600px; max-height: 88vh; overflow-y: auto;
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 18px; padding: 18px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 18px;
   }
-  .sensor-row {
-    background: var(--card2); border: 1px solid var(--border);
-    border-radius: 12px; padding: 12px; margin-bottom: 10px;
-  }
+  .sensor-row { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
   .checkbox-label { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; cursor: pointer; }
   input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--blue); }
-  .toggle-grid {
-    display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 14px 0 12px;
-  }
+  .toggle-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 14px 0 12px; }
   .file-toggle {
     padding: 9px 4px; border-radius: 9px; font-size: 12px; font-weight: 700;
-    border: 1px solid var(--border); background: var(--card2); color: var(--muted);
-    cursor: pointer; transition: all 0.15s;
+    border: 1px solid var(--border); background: var(--card2); color: var(--muted); cursor: pointer; transition: all 0.15s;
   }
-  .file-toggle.active {
-    background: var(--blue-bg); border-color: var(--blue); color: var(--blue);
-  }
-  .map-grid {
-    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px;
-  }
+  .file-toggle.active { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); }
+  .map-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
   .map-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
   .map-grid .field { margin-bottom: 4px; }
   .map-grid input { padding: 7px 9px; font-size: 12.5px; }
   .small { font-size: 11px; color: var(--muted); }
   .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; }
-  .log-item {
-    background: var(--card2); border: 1px solid var(--border);
-    border-radius: 12px; padding: 12px; margin-bottom: 10px;
-  }
+  .log-item { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
   details summary { cursor: pointer; color: var(--blue); font-size: 13px; font-weight: 600; margin-top: 8px; }
   pre.hexlog {
-    background: #080d14; border: 1px solid var(--border); border-radius: 8px;
-    padding: 8px; font-size: 11px; overflow-x: auto; max-height: 150px; color: #93c5fd;
-    white-space: pre-wrap; word-break: break-word; margin: 6px 0 0;
+    background: #080d14; border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-size: 11px;
+    overflow-x: auto; max-height: 150px; color: #93c5fd; white-space: pre-wrap; word-break: break-word; margin: 6px 0 0;
   }
   .toast {
     position: fixed; bottom: 56px; left: 50%; transform: translateX(-50%);
     background: #1e293b; border: 1px solid var(--blue); color: var(--text);
     padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
-    z-index: 100; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
-    max-width: 92vw; text-align: center;
+    z-index: 100; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.5); max-width: 92vw; text-align: center;
   }
   .toast.show { display: block; }
 </style>
@@ -358,7 +201,7 @@
 <body>
 
 <header>
-  <div class="brand">OxHRV Monitor <span class="small">v2.6 · NIRS</span></div>
+  <div class="brand">OxHRV Monitor <span class="small">v2.7 · NIRS</span></div>
   <div class="header-right">
     <span class="pill"><span id="hdr-ox-dot" class="dot"></span>WristOx</span>
     <span class="pill"><span id="hdr-h10-dot" class="dot"></span>H10</span>
@@ -373,7 +216,6 @@
     <div id="ble-warn" class="banner-warn">
       Web Bluetooth is not available in this browser. Open this page in <strong>Chrome / Edge / Brave</strong> on Windows or MacBook.
     </div>
-
     <div class="card">
       <h2>Sensors Status</h2>
       <div class="row" style="margin-bottom:8px;">
@@ -390,7 +232,6 @@
       </div>
       <p class="small" style="margin:12px 0 0;">Click ⚙️ on the top right to connect WristOx, Polar H10, and your local OxySoft LSL bridge.</p>
     </div>
-
     <div class="stack">
       <button id="btn-start-open" class="btn">Start open reading</button>
       <button id="btn-open-log" class="btn btn-secondary">Log <span id="log-count-badge">(0)</span></button>
@@ -444,7 +285,6 @@
       </div>
       <div class="small mono" id="setup-preview">Folder: id_protocol_day_data.zip · Files: _summary.csv, _ppg.csv, _spo2.csv, _rr.csv, _nirs.csv</div>
     </div>
-
     <div class="stack">
       <button id="btn-to-reading" class="btn">Continue to Live Reading</button>
       <button id="btn-setup-back" class="btn btn-secondary">Back</button>
@@ -461,7 +301,6 @@
         </div>
         <span class="mono small" id="live-wall-clock">--:--:--</span>
       </div>
-
       <div class="chrono-grid">
         <div id="chrono-session-box" class="chrono-box">
           <div class="chrono-text">
@@ -481,9 +320,7 @@
     </div>
 
     <div id="reading-columns" class="reading-columns">
-      <!-- LEFT COLUMN: WRISTOX + POLAR H10 -->
       <div id="col-left" class="reading-col">
-        <!-- WRISTOX PANEL (SWEEP) -->
         <div id="card-ox" class="card sensor-card">
           <div class="row" style="margin-bottom:4px;flex-shrink:0;">
             <h3>Nonin WristOx2</h3>
@@ -503,12 +340,9 @@
             <span class="small">SpO₂</span>
             <span class="small mono" id="ox-trend-lbl">1 min · raw</span>
           </div>
-          <div class="chart-wrap">
-            <canvas id="canvas-spo2"></canvas>
-          </div>
+          <div class="chart-wrap"><canvas id="canvas-spo2"></canvas></div>
         </div>
 
-        <!-- POLAR H10 PANEL (ROLLING R-R / SWEEP HR, BUTTONS + SLIDE) -->
         <div id="card-h10" class="card sensor-card">
           <div class="row" style="margin-bottom:4px;flex-shrink:0;">
             <h3>Polar H10</h3>
@@ -531,15 +365,11 @@
             </div>
             <span class="small mono" id="h10-trend-lbl">1 min · raw</span>
           </div>
-          <div id="h10-chart-wrap" class="chart-wrap swipe-chart">
-            <canvas id="canvas-rr"></canvas>
-          </div>
+          <div id="h10-chart-wrap" class="chart-wrap swipe-chart"><canvas id="canvas-rr"></canvas></div>
         </div>
       </div>
 
-      <!-- RIGHT COLUMN: PORTAMON TSI (TOP) + TX1/TX2/TX3 (BOTTOM) -->
       <div id="col-right" class="reading-col">
-        <!-- PORTAMON TSI PANEL (SWEEP) -->
         <div id="card-tsi" class="card sensor-card">
           <div class="row" style="margin-bottom:4px;flex-shrink:0;">
             <h3>PortaMon · TSI</h3>
@@ -559,12 +389,9 @@
             <span class="small">TSI</span>
             <span class="small mono" id="tsi-trend-lbl">1 min · raw</span>
           </div>
-          <div class="chart-wrap">
-            <canvas id="canvas-tsi"></canvas>
-          </div>
+          <div class="chart-wrap"><canvas id="canvas-tsi"></canvas></div>
         </div>
 
-        <!-- PORTAMON TX1 / TX2 / TX3 PANEL (SWEEP, BUTTONS + SLIDE) -->
         <div id="card-tx" class="card sensor-card">
           <div class="row" style="margin-bottom:4px;flex-shrink:0;">
             <h3 id="tx-card-title">PortaMon · Tx1</h3>
@@ -588,20 +415,16 @@
             </div>
             <span class="small mono" id="tx-trend-lbl">1 min · raw</span>
           </div>
-          <div id="tx-chart-wrap" class="chart-wrap swipe-chart">
-            <canvas id="canvas-tx"></canvas>
-          </div>
+          <div id="tx-chart-wrap" class="chart-wrap swipe-chart"><canvas id="canvas-tx"></canvas></div>
         </div>
       </div>
     </div>
 
-    <!-- COMPACT SINGLE-ROW EVENTS STRIP -->
     <div id="events-panel" class="events-strip" style="display:none;">
       <span class="small mono" id="events-count" style="flex-shrink:0;">0</span>
       <div id="events-chips" class="events-scroll"></div>
     </div>
 
-    <!-- EQUAL-WIDTH CONTROLS PINNED AT BOTTOM -->
     <div id="controls-preview" class="controls-bar">
       <button id="btn-reading-back" class="btn btn-secondary">Back</button>
       <button id="btn-rec-start" class="btn btn-green">Start</button>
@@ -631,13 +454,9 @@
       <button class="btn btn-secondary btn-sm" onclick="closeModal('modal-params')">Done</button>
     </div>
 
-    <!-- WristOx -->
     <div class="sensor-row">
       <div class="row" style="margin-bottom:8px;">
-        <label class="checkbox-label">
-          <input type="checkbox" id="chk-ox" checked />
-          Nonin WristOx2 3150
-        </label>
+        <label class="checkbox-label"><input type="checkbox" id="chk-ox" checked />Nonin WristOx2 3150</label>
         <span id="param-ox-status" class="small mono">Disconnected</span>
       </div>
       <div id="ox-actions" class="row-wrap">
@@ -646,8 +465,6 @@
       </div>
       <div id="ox-bda-info" class="small mono" style="margin-top:6px;"></div>
       <div id="ox-time-feedback" class="small mono" style="margin-top:4px;"></div>
-
-      <!-- WristOx Sensor Location Choosing Block (shown when connected) -->
       <div id="ox-loc-block" class="loc-block" style="display:none;">
         <div class="loc-title">Sensor Location</div>
         <div class="loc-grid cols-2">
@@ -657,13 +474,9 @@
       </div>
     </div>
 
-    <!-- Polar H10 -->
     <div class="sensor-row">
       <div class="row" style="margin-bottom:8px;">
-        <label class="checkbox-label">
-          <input type="checkbox" id="chk-h10" checked />
-          Polar H10
-        </label>
+        <label class="checkbox-label"><input type="checkbox" id="chk-h10" checked />Polar H10</label>
         <span id="param-h10-status" class="small mono">Disconnected</span>
       </div>
       <div id="h10-actions" class="row-wrap">
@@ -672,13 +485,9 @@
       <div id="h10-id-info" class="small mono" style="margin-top:6px;"></div>
     </div>
 
-    <!-- Artinis PortaMon (OxySoft LSL Bridge) -->
     <div class="sensor-row">
       <div class="row" style="margin-bottom:8px;">
-        <label class="checkbox-label">
-          <input type="checkbox" id="chk-nirs" checked />
-          Artinis PortaMon (OxySoft LSL)
-        </label>
+        <label class="checkbox-label"><input type="checkbox" id="chk-nirs" checked />Artinis PortaMon (OxySoft LSL)</label>
         <span id="param-nirs-status" class="small mono">Disconnected</span>
       </div>
       <div id="nirs-actions">
@@ -687,8 +496,14 @@
           <button id="btn-connect-nirs" class="btn btn-sm">Connect LSL</button>
         </div>
         <div id="nirs-stream-info" class="small mono"></div>
-
-        <!-- NIRS Sensor Location Choosing Block (shown when connected) -->
+        <div id="nirs-events-info" class="small mono" style="margin-top:3px;"></div>
+        <div class="row" style="margin-top:8px;">
+          <label class="checkbox-label" style="font-size:12.5px;font-weight:600;">
+            <input type="checkbox" id="chk-nirs-events" checked />
+            Auto-add OxySoft LSL events
+          </label>
+          <button type="button" id="btn-test-oxy-event" class="btn btn-secondary btn-sm" style="display:none;padding:4px 9px;font-size:11px;">Test Event</button>
+        </div>
         <div id="nirs-loc-block" class="loc-block" style="display:none;">
           <div class="loc-title">Sensor Location</div>
           <div class="loc-grid cols-4">
@@ -701,18 +516,13 @@
       </div>
     </div>
 
-    <!-- Simulator toggle -->
     <div class="sensor-row">
       <div class="row">
-        <label class="checkbox-label">
-          <input type="checkbox" id="chk-sim" />
-          Demo Simulator (test UI &amp; export)
-        </label>
+        <label class="checkbox-label"><input type="checkbox" id="chk-sim" />Demo Simulator (test UI &amp; export)</label>
       </div>
       <div class="small" style="margin-top:4px;">Generates synthetic 75 Hz PPG, 1 Hz SpO₂, Polar H10 R-R, and 10 Hz PortaMon (TSI + Tx1/Tx2/Tx3) streams.</div>
     </div>
 
-    <!-- Live Connection Log -->
     <div class="sensor-row">
       <div class="row">
         <span class="small" style="font-weight:700;">BLE &amp; LSL Connection Log</span>
@@ -721,7 +531,6 @@
       <pre id="gatt-log" class="hexlog">Ready. Connect WristOx, H10, or PortaMon LSL.</pre>
     </div>
 
-    <!-- Advanced: NIRS Optode Report Metadata, LSL Mapping & BLE Settings -->
     <details>
       <summary>Advanced: NIRS Optode Report Settings, LSL Mapping &amp; BLE</summary>
       <div style="margin-top:10px;">
@@ -768,6 +577,7 @@
           <div class="field"><label>Tx2 HHb idx</label><input id="map-tx2-hh" type="number" min="0" placeholder="auto" /></div>
           <div class="field"><label>Tx3 O₂Hb idx</label><input id="map-tx3-o2" type="number" min="0" placeholder="auto" /></div>
           <div class="field"><label>Tx3 HHb idx</label><input id="map-tx3-hh" type="number" min="0" placeholder="auto" /></div>
+          <div class="field"><label>Event ch idx (optional)</label><input id="map-event" type="number" min="0" placeholder="auto (OxySoft Events)" /></div>
         </div>
         <button id="btn-apply-nirs-map" class="btn btn-secondary btn-sm" style="margin:6px 0 14px;">Apply Channel Map</button>
 
@@ -787,14 +597,8 @@
             <option value="all">All BLE devices (fallback)</option>
           </select>
         </div>
-        <div class="field">
-          <label>PPG Characteristic UUID</label>
-          <input id="cfg-ppg-uuid" type="text" value="ec0a883a-4d24-11e7-b114-b2f933d5fe66" />
-        </div>
-        <div class="field">
-          <label>Set Date/Time Control Point Opcode (hex)</label>
-          <input id="cfg-time-op" type="text" value="0x61" />
-        </div>
+        <div class="field"><label>PPG Characteristic UUID</label><input id="cfg-ppg-uuid" type="text" value="ec0a883a-4d24-11e7-b114-b2f933d5fe66" /></div>
+        <div class="field"><label>Set Date/Time Control Point Opcode (hex)</label><input id="cfg-time-op" type="text" value="0x61" /></div>
       </div>
     </details>
   </div>
@@ -864,7 +668,6 @@
       <button id="btn-export-share" class="btn">Download</button>
       <button id="btn-export-home" class="btn btn-secondary">Home</button>
     </div>
-
     <p class="small" style="margin:10px 0 0;">Session is automatically backed up in the app <strong>Log</strong>.</p>
   </div>
 </div>
@@ -872,14 +675,10 @@
 <div id="toast" class="toast"></div>
 
 <script>
-// ==================== CONSTANTS & FULL 128-BIT UUID STRINGS ====================
 const NONIN_SERVICE   = '46a970e0-0d5f-11e2-8b5e-0002a5d5c51b';
 const NONIN_OXIMETRY  = '0aad7ea0-0d60-11e2-8e3c-0002a5d5c51b';
 const NONIN_CTRL_PT   = '1447af80-0d60-11e2-88b6-0002a5d5c51b';
-const NONIN_PPG_ALTS  = [
-  'ec0a883a-4d24-11e7-b114-b2f933d5fe66',
-  'ec0a8f24-4d24-11e7-b114-b2f933d5fe66'
-];
+const NONIN_PPG_ALTS  = ['ec0a883a-4d24-11e7-b114-b2f933d5fe66', 'ec0a8f24-4d24-11e7-b114-b2f933d5fe66'];
 const CTS_SERVICE     = '00001805-0000-1000-8000-00805f9b34fb';
 const CTS_CHAR        = '00002a2b-0000-1000-8000-00805f9b34fb';
 const DIS_SERVICE     = '0000180a-0000-1000-8000-00805f9b34fb';
@@ -893,76 +692,37 @@ const NIRS_META_KEY   = 'oxhrv_nirs_optode_meta_v1';
 const SENSOR_LOC_KEY  = 'oxhrv_sensor_locations_v1';
 
 const DEFAULT_NIRS_OPTODE = {
-  template: 'PortaMon TSI Fit Factor',
-  optodeDistance: '35',
-  optodeGradients: '5',
-  dpf: '4',
-  d: '35',
-  deltaD: '5',
-  k: '1.63',
-  h: '0.00053',
-  deviceId: '1603',
-  receivers: '1',
-  lightSources: '6',
-  adc: '0',
-  wavelengths: ['759', '853', '759', '854', '757', '851']
+  template: 'PortaMon TSI Fit Factor', optodeDistance: '35', optodeGradients: '5', dpf: '4',
+  d: '35', deltaD: '5', k: '1.63', h: '0.00053', deviceId: '1603',
+  receivers: '1', lightSources: '6', adc: '0', wavelengths: ['759', '853', '759', '854', '757', '851']
 };
 
-const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-// ==================== APP STATE ====================
 const state = {
-  ox: {
-    device: null, server: null, ctrlChar: null, ctsChar: null,
-    connected: false, bda: '', serial: '', spo2: null, hr: null,
-    location: 'Finger', quality: 'off', loggedPpgSample: false
-  },
-  h10: {
-    device: null, server: null, connected: false, polarId: '', hr: null,
-    lastRR: null, contact: null, quality: 'off', lastPacketMs: 0,
-    recentRRs: []
-  },
+  ox: { device: null, server: null, ctrlChar: null, ctsChar: null, connected: false, bda: '', serial: '', spo2: null, hr: null, location: 'Finger', quality: 'off', loggedPpgSample: false },
+  h10: { device: null, server: null, connected: false, polarId: '', hr: null, lastRR: null, contact: null, quality: 'off', lastPacketMs: 0, recentRRs: [] },
   nirs: {
     ws: null, connected: false, streamName: '', srate: 10,
-    location: 'VL',
-    channels: [],
-    map: { tsi: -1, tsiFf: -1, tx1O2: -1, tx1Hh: -1, tx2O2: -1, tx2Hh: -1, tx3O2: -1, tx3Hh: -1 },
-    tsi: null, tsiFf: null,
-    tx1O2: null, tx1Hh: null,
-    tx2O2: null, tx2Hh: null,
-    tx3O2: null, tx3Hh: null,
+    eventsConnected: false, eventsStreamName: '', syncEvents: true,
+    lastEventKey: '', lastEventAt: 0, lastNumericEventVal: 0,
+    location: 'VL', channels: [],
+    map: { tsi: -1, tsiFf: -1, tx1O2: -1, tx1Hh: -1, tx2O2: -1, tx2Hh: -1, tx3O2: -1, tx3Hh: -1, event: -1 },
+    tsi: null, tsiFf: null, tx1O2: null, tx1Hh: null, tx2O2: null, tx2Hh: null, tx3O2: null, tx3Hh: null,
     quality: 'off', lastPacketMs: 0
   },
-  sim: { active: false, timers: [] },
+  sim: { active: false, timers: [], demoEvIdx: 0 },
   meta: { id: '', protocol: '', day: '', prefix: 'id_protocol_day', align00: false, round5s: false, trendMin: 1 },
-  sweepOriginMs: Date.now(),
-  h10TrendMode: 'rr',
-  txViewMode: 1,
-  arming: false,
-  scheduledStartMs: 0,
-  recording: false,
-  recStartMs: 0,
-  stopping: false,
-  scheduledStopMs: 0,
-  lastCompletedSession: null,
-  wakeLock: null,
+  sweepOriginMs: Date.now(), h10TrendMode: 'rr', txViewMode: 1,
+  arming: false, scheduledStartMs: 0, recording: false, recStartMs: 0, stopping: false, scheduledStopMs: 0,
+  lastCompletedSession: null, wakeLock: null,
   liveSeq: { spo2: 0, rr: 0, hr: 0, nirs: 0 },
-  liveSpo2: [],
-  liveRR: [],
-  liveH10Hr: [],
-  liveNirs: [],
-  recPpg: [],
-  recSpo2: [],
-  recRR: [],
-  recNirs: [],
-  events: [],
-  pendingEvent: null,
-  activeExportSession: null,
+  liveSpo2: [], liveRR: [], liveH10Hr: [], liveNirs: [],
+  recPpg: [], recSpo2: [], recRR: [], recNirs: [], events: [],
+  pendingEvent: null, activeExportSession: null,
   exportSel: { summary: true, ppg: true, spo2: true, rr: true, nirs: true }
 };
 
-// ==================== HELPERS ====================
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
@@ -970,12 +730,7 @@ function formatErr(err) {
   if (err == null) return 'Empty rejection (check Bluetooth permission)';
   if (typeof err === 'string') return err;
   if (err.message) return `${err.name ? err.name + ': ' : ''}${err.message}`;
-  try {
-    const s = JSON.stringify(err);
-    return s && s !== '{}' ? s : String(err);
-  } catch (_) {
-    return String(err);
-  }
+  try { const s = JSON.stringify(err); return s && s !== '{}' ? s : String(err); } catch (_) { return String(err); }
 }
 function isCancelErr(err) {
   const s = formatErr(err).toLowerCase();
@@ -983,23 +738,17 @@ function isCancelErr(err) {
 }
 function normUuid(u) {
   const s = String(u || '').toLowerCase().trim();
-  if (/^[0-9a-f]{4}$/.test(s)) return `0000${s}-0000-1000-8000-00805f9b34fb`;
-  return s;
+  return /^[0-9a-f]{4}$/.test(s) ? `0000${s}-0000-1000-8000-00805f9b34fb` : s;
 }
 async function writeCharSafe(char, data) {
-  if (typeof char.writeValueWithResponse === 'function') {
-    try { return await char.writeValueWithResponse(data); } catch (_) {}
-  }
+  if (typeof char.writeValueWithResponse === 'function') { try { return await char.writeValueWithResponse(data); } catch (_) {} }
   if (typeof char.writeValue === 'function') return await char.writeValue(data);
   if (typeof char.writeValueWithoutResponse === 'function') return await char.writeValueWithoutResponse(data);
   throw new Error('Characteristic does not support write');
 }
 function showToast(msg, ms = 2800) {
-  const el = $('toast');
-  el.textContent = msg;
-  el.classList.add('show');
-  clearTimeout(el._t);
-  el._t = setTimeout(() => el.classList.remove('show'), ms);
+  const el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), ms);
 }
 function showView(id) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -1009,33 +758,26 @@ function showView(id) {
 function openModal(id) { $(id).classList.add('open'); }
 function closeModal(id) { $(id).classList.remove('open'); }
 function sanitize(s) {
-  return (s || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]+/g, '_')
-    .replace(/^_+|_+$/g, '') || 'na';
+  return (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'na';
 }
 function cleanCsvFilename(name, fallback) {
-  const raw = (name || fallback || 'data.csv')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim()
-    .toLowerCase();
+  const raw = (name || fallback || 'data.csv').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
   const base = raw.replace(/\.csv$/i, '').replace(/[^a-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'data';
   return `${base}.csv`;
 }
 function formatEventForR(letter, name) {
-  const clean = (name || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-  if (!clean) return `event_${letter}`;
-  return `${letter}_${clean}`;
+  const clean = (name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  return clean ? `${letter}_${clean}` : `event_${letter}`;
+}
+function parseOxySoftEventLabel(rawLabel, fallbackLetter) {
+  const txt = String(rawLabel ?? '').trim();
+  if (!txt) return { letter: fallbackLetter, name: '' };
+  if (/^[A-Za-z]$/.test(txt)) return { letter: txt.toUpperCase(), name: '' };
+  const m = txt.match(/^([A-Za-z])\s*[:\-–—]\s*(.+)$/);
+  if (m) return { letter: m[1].toUpperCase(), name: m[2].trim() };
+  return { letter: fallbackLetter, name: txt };
 }
 function getEventTag(ev) {
   if (ev.rTag) return ev.rTag;
@@ -1043,87 +785,49 @@ function getEventTag(ev) {
   return formatEventForR(ev.letter, rawName);
 }
 function fmtClockHMS(ms) {
-  const d = new Date(ms);
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  const d = new Date(ms), p = (n) => String(n).padStart(2, '0');
+  return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
 }
 function fmtClockHMSDec(ms) {
-  const d = new Date(ms);
-  const pad = (n) => String(n).padStart(2, '0');
-  const dec = Math.floor(d.getMilliseconds() / 100);
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${dec}`;
+  const d = new Date(ms), p = (n) => String(n).padStart(2, '0');
+  return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${Math.floor(d.getMilliseconds() / 100)}`;
 }
 function fmtDateTimeISO(ms) {
-  const d = new Date(ms);
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  const d = new Date(ms), p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
 }
 function fmtDur(sec) {
-  const neg = sec < 0;
-  const s = Math.floor(Math.abs(sec));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const r = s % 60;
-  const core = h > 0
-    ? `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}`
-    : `${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}`;
+  const neg = sec < 0, s = Math.floor(Math.abs(sec)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  const core = h > 0 ? `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}` : `${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}`;
   return (neg ? '-' : '') + core;
 }
-function fmtNum(v, decimals = 1) {
-  return (v == null || !Number.isFinite(v)) ? '--' : v.toFixed(decimals);
-}
-function fmtTimeSec(val, maxDecimals = 4) {
-  if (val == null || !Number.isFinite(val)) return '';
-  return String(Number(val.toFixed(maxDecimals)));
-}
+function fmtNum(v, decimals = 1) { return (v == null || !Number.isFinite(v)) ? '--' : v.toFixed(decimals); }
+function fmtTimeSec(val, maxDecimals = 4) { return (val == null || !Number.isFinite(val)) ? '' : String(Number(val.toFixed(maxDecimals))); }
 function parseElapsedToSec(str) {
   const s = (str || '').trim();
   if (!s) return NaN;
   if (/^\d+(?:\.\d+)?$/.test(s)) return parseFloat(s);
   const parts = s.split(':').map(p => p.trim());
-  if (parts.length === 2 && parts.every(p => /^\d+(?:\.\d+)?$/.test(p))) {
-    return parseInt(parts[0], 10) * 60 + parseFloat(parts[1]);
-  }
-  if (parts.length === 3 && parts.every(p => /^\d+(?:\.\d+)?$/.test(p))) {
-    return parseInt(parts[0], 10) * 3600 + parseInt(parts[1], 10) * 60 + parseFloat(parts[2]);
-  }
+  if (parts.length === 2 && parts.every(p => /^\d+(?:\.\d+)?$/.test(p))) return parseInt(parts[0], 10) * 60 + parseFloat(parts[1]);
+  if (parts.length === 3 && parts.every(p => /^\d+(?:\.\d+)?$/.test(p))) return parseInt(parts[0], 10) * 3600 + parseInt(parts[1], 10) * 60 + parseFloat(parts[2]);
   return NaN;
 }
-function roundSecToNearest5(sec) {
-  const s = Math.max(0, Math.floor(sec));
-  const rem = s % 5;
-  return rem <= 2 ? s - rem : s + (5 - rem);
-}
-function nextMinuteBoundaryMs(nowMs) {
-  const d = new Date(nowMs);
-  d.setSeconds(0, 0);
-  d.setMinutes(d.getMinutes() + 1);
-  return d.getTime();
-}
+function roundSecToNearest5(sec) { const s = Math.max(0, Math.floor(sec)), rem = s % 5; return rem <= 2 ? s - rem : s + (5 - rem); }
+function nextMinuteBoundaryMs(nowMs) { const d = new Date(nowMs); d.setSeconds(0, 0); d.setMinutes(d.getMinutes() + 1); return d.getTime(); }
 function eventLetter(idx) {
   let n = idx, out = '';
-  do {
-    out = String.fromCharCode(65 + (n % 26)) + out;
-    n = Math.floor(n / 26) - 1;
-  } while (n >= 0);
+  do { out = String.fromCharCode(65 + (n % 26)) + out; n = Math.floor(n / 26) - 1; } while (n >= 0);
   return out;
 }
 function toHex(dv) {
-  const bytes = dv instanceof DataView
-    ? new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength)
-    : new Uint8Array(dv.buffer || dv);
+  const bytes = dv instanceof DataView ? new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength) : new Uint8Array(dv.buffer || dv);
   return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join(' ');
 }
 function parseSystemIdToBda(dv) {
   if (!dv || dv.byteLength < 6) return '';
-  const b = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
-  const hx = (v) => v.toString(16).toUpperCase().padStart(2, '0');
-  if (b.length === 8 && b[3] === 0xfe && b[4] === 0xff) {
-    return [b[7], b[6], b[5], b[2], b[1], b[0]].map(hx).join(':');
-  }
-  if (b.length === 8 && b[3] === 0xff && b[4] === 0xfe) {
-    return [b[0], b[1], b[2], b[5], b[6], b[7]].map(hx).join(':');
-  }
+  const b = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength), hx = (v) => v.toString(16).toUpperCase().padStart(2, '0');
+  if (b.length === 8 && b[3] === 0xfe && b[4] === 0xff) return [b[7], b[6], b[5], b[2], b[1], b[0]].map(hx).join(':');
+  if (b.length === 8 && b[3] === 0xff && b[4] === 0xfe) return [b[0], b[1], b[2], b[5], b[6], b[7]].map(hx).join(':');
   return Array.from(b).map(hx).join(':');
 }
 function extractPolarId(name) {
@@ -1133,236 +837,124 @@ function extractPolarId(name) {
   const parts = name.trim().split(/\s+/);
   return parts.length > 1 ? parts[parts.length - 1] : name;
 }
-function extractNoninNameId(name) {
-  if (!name) return '';
-  const m = name.match(/_([A-Za-z0-9]+)$/);
-  return m ? m[1] : name;
-}
+function extractNoninNameId(name) { const m = (name || '').match(/_([A-Za-z0-9]+)$/); return m ? m[1] : (name || ''); }
 function csvCell(val) {
   if (val === null || val === undefined) return '';
   const s = String(val);
-  if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-  return s;
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 function logGatt(line) {
   const el = $('gatt-log');
   const lines = el.textContent.startsWith('Ready.') ? [] : el.textContent.split('\n');
-  lines.push(line);
-  if (lines.length > 80) lines.splice(0, lines.length - 80);
-  el.textContent = lines.join('\n');
-  el.scrollTop = el.scrollHeight;
+  lines.push(line); if (lines.length > 80) lines.splice(0, lines.length - 80);
+  el.textContent = lines.join('\n'); el.scrollTop = el.scrollHeight;
 }
 function median(arr) {
   if (!arr.length) return null;
-  const s = [...arr].sort((a, b) => a - b);
-  const m = Math.floor(s.length / 2);
+  const s = [...arr].sort((a, b) => a - b), m = Math.floor(s.length / 2);
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 function isWithinRecWindow(tMs) {
-  if (!state.recording) return false;
-  if (tMs < state.recStartMs) return false;
+  if (!state.recording || tMs < state.recStartMs) return false;
   if (state.stopping && tMs >= state.scheduledStopMs) return false;
   return true;
 }
 
-// ==================== PURE-JS ZIP ARCHIVE BUILDER (FOLDER EXPORT) ====================
+// ==================== PURE-JS ZIP ARCHIVE BUILDER ====================
 const CRC32_TABLE = (() => {
   const tbl = new Uint32Array(256);
   for (let i = 0; i < 256; i++) {
     let c = i;
-    for (let k = 0; k < 8; k++) {
-      c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
-    }
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
     tbl[i] = c >>> 0;
   }
   return tbl;
 })();
-
 function crc32(bytes) {
   let crc = 0xFFFFFFFF;
-  for (let i = 0; i < bytes.length; i++) {
-    crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
-  }
+  for (let i = 0; i < bytes.length; i++) crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
   return (crc ^ 0xFFFFFFFF) >>> 0;
 }
-
 function getDosDateTime(date = new Date()) {
   const year = Math.max(1980, date.getFullYear());
-  const dosTime =
-    ((date.getHours() & 0x1F) << 11) |
-    ((date.getMinutes() & 0x3F) << 5) |
-    ((Math.floor(date.getSeconds() / 2)) & 0x1F);
-  const dosDate =
-    (((year - 1980) & 0x7F) << 9) |
-    (((date.getMonth() + 1) & 0x0F) << 5) |
-    (date.getDate() & 0x1F);
-  return { dosTime, dosDate };
+  return {
+    dosTime: ((date.getHours() & 0x1F) << 11) | ((date.getMinutes() & 0x3F) << 5) | ((Math.floor(date.getSeconds() / 2)) & 0x1F),
+    dosDate: (((year - 1980) & 0x7F) << 9) | (((date.getMonth() + 1) & 0x0F) << 5) | (date.getDate() & 0x1F)
+  };
 }
-
 function buildFolderZipBlob(folderName, files) {
-  const encoder = new TextEncoder();
-  const { dosTime, dosDate } = getDosDateTime();
-  const cleanFolder = sanitize(folderName);
-
+  const encoder = new TextEncoder(), { dosTime, dosDate } = getDosDateTime(), cleanFolder = sanitize(folderName);
   const entries = [
     { path: `${cleanFolder}/`, data: new Uint8Array(0), isDir: true },
-    ...files.map(f => ({
-      path: `${cleanFolder}/${f.name}`,
-      data: encoder.encode(f.content),
-      isDir: false
-    }))
+    ...files.map(f => ({ path: `${cleanFolder}/${f.name}`, data: encoder.encode(f.content), isDir: false }))
   ];
-
-  const localParts = [];
-  const cdParts = [];
-  let offset = 0;
-
+  const localParts = [], cdParts = []; let offset = 0;
   for (const entry of entries) {
-    const nameBytes = encoder.encode(entry.path);
-    const dataBytes = entry.data;
-    const checksum = entry.isDir ? 0 : crc32(dataBytes);
-    const size = dataBytes.length;
-
-    const lfh = new Uint8Array(30 + nameBytes.length);
-    const ldv = new DataView(lfh.buffer);
-    ldv.setUint32(0, 0x04034b50, true);
-    ldv.setUint16(4, 20, true);
-    ldv.setUint16(6, 0x0800, true);
-    ldv.setUint16(8, 0, true);
-    ldv.setUint16(10, dosTime, true);
-    ldv.setUint16(12, dosDate, true);
-    ldv.setUint32(14, checksum, true);
-    ldv.setUint32(18, size, true);
-    ldv.setUint32(22, size, true);
-    ldv.setUint16(26, nameBytes.length, true);
-    ldv.setUint16(28, 0, true);
-    lfh.set(nameBytes, 30);
-
+    const nameBytes = encoder.encode(entry.path), dataBytes = entry.data;
+    const checksum = entry.isDir ? 0 : crc32(dataBytes), size = dataBytes.length;
+    const lfh = new Uint8Array(30 + nameBytes.length), ldv = new DataView(lfh.buffer);
+    ldv.setUint32(0, 0x04034b50, true); ldv.setUint16(4, 20, true); ldv.setUint16(6, 0x0800, true);
+    ldv.setUint16(10, dosTime, true); ldv.setUint16(12, dosDate, true);
+    ldv.setUint32(14, checksum, true); ldv.setUint32(18, size, true); ldv.setUint32(22, size, true);
+    ldv.setUint16(26, nameBytes.length, true); lfh.set(nameBytes, 30);
     localParts.push(lfh, dataBytes);
 
-    const cdh = new Uint8Array(46 + nameBytes.length);
-    const cdv = new DataView(cdh.buffer);
-    cdv.setUint32(0, 0x02014b50, true);
-    cdv.setUint16(4, 20, true);
-    cdv.setUint16(6, 20, true);
-    cdv.setUint16(8, 0x0800, true);
-    cdv.setUint16(10, 0, true);
-    cdv.setUint16(12, dosTime, true);
-    cdv.setUint16(14, dosDate, true);
-    cdv.setUint32(16, checksum, true);
-    cdv.setUint32(20, size, true);
-    cdv.setUint32(24, size, true);
-    cdv.setUint16(28, nameBytes.length, true);
-    cdv.setUint16(30, 0, true);
-    cdv.setUint16(32, 0, true);
-    cdv.setUint16(34, 0, true);
-    cdv.setUint16(36, 0, true);
-    cdv.setUint32(38, entry.isDir ? 0x10 : 0, true);
-    cdv.setUint32(42, offset, true);
-    cdh.set(nameBytes, 46);
-
-    cdParts.push(cdh);
-    offset += lfh.length + dataBytes.length;
+    const cdh = new Uint8Array(46 + nameBytes.length), cdv = new DataView(cdh.buffer);
+    cdv.setUint32(0, 0x02014b50, true); cdv.setUint16(4, 20, true); cdv.setUint16(6, 20, true);
+    cdv.setUint16(8, 0x0800, true); cdv.setUint16(12, dosTime, true); cdv.setUint16(14, dosDate, true);
+    cdv.setUint32(16, checksum, true); cdv.setUint32(20, size, true); cdv.setUint32(24, size, true);
+    cdv.setUint16(28, nameBytes.length, true); cdv.setUint32(38, entry.isDir ? 0x10 : 0, true);
+    cdv.setUint32(42, offset, true); cdh.set(nameBytes, 46);
+    cdParts.push(cdh); offset += lfh.length + dataBytes.length;
   }
-
-  let cdSize = 0;
-  for (const p of cdParts) cdSize += p.length;
-
-  const eocd = new Uint8Array(22);
-  const edv = new DataView(eocd.buffer);
-  edv.setUint32(0, 0x06054b50, true);
-  edv.setUint16(4, 0, true);
-  edv.setUint16(6, 0, true);
-  edv.setUint16(8, entries.length, true);
-  edv.setUint16(10, entries.length, true);
-  edv.setUint32(12, cdSize, true);
-  edv.setUint32(16, offset, true);
-  edv.setUint16(20, 0, true);
-
+  const cdSize = cdParts.reduce((a, p) => a + p.length, 0);
+  const eocd = new Uint8Array(22), edv = new DataView(eocd.buffer);
+  edv.setUint32(0, 0x06054b50, true); edv.setUint16(8, entries.length, true); edv.setUint16(10, entries.length, true);
+  edv.setUint32(12, cdSize, true); edv.setUint32(16, offset, true);
   return new Blob([...localParts, ...cdParts, eocd], { type: 'application/zip' });
 }
 
-// ==================== PERSISTENT OPTODE METADATA & SENSOR LOCATIONS ====================
+// ==================== PERSISTENT SETTINGS ====================
 function loadPersistedSettings() {
   try {
     const savedLocs = JSON.parse(localStorage.getItem(SENSOR_LOC_KEY) || '{}');
     if (savedLocs.ox === 'Finger' || savedLocs.ox === 'Ear') state.ox.location = savedLocs.ox;
     if (['Forearm', 'Calf', 'Head', 'VL'].includes(savedLocs.nirs)) state.nirs.location = savedLocs.nirs;
   } catch (_) {}
-
   try {
     const saved = JSON.parse(localStorage.getItem(NIRS_META_KEY) || '{}');
     const cfg = { ...DEFAULT_NIRS_OPTODE, ...saved };
-    if (!Array.isArray(cfg.wavelengths) || cfg.wavelengths.length !== 6) {
-      cfg.wavelengths = [...DEFAULT_NIRS_OPTODE.wavelengths];
-    }
-    $('nirs-meta-template').value = cfg.template;
-    $('nirs-meta-dist').value = cfg.optodeDistance;
-    $('nirs-meta-grad').value = cfg.optodeGradients;
-    $('nirs-meta-dpf').value = cfg.dpf;
-    $('nirs-meta-d').value = cfg.d;
-    $('nirs-meta-dd').value = cfg.deltaD;
-    $('nirs-meta-k').value = cfg.k;
-    $('nirs-meta-h').value = cfg.h;
-    $('nirs-meta-devid').value = cfg.deviceId;
-    $('nirs-meta-rx').value = cfg.receivers;
-    $('nirs-meta-tx').value = cfg.lightSources;
-    $('nirs-meta-adc').value = cfg.adc;
-    for (let i = 0; i < 6; i++) {
-      $(`nirs-meta-wl${i + 1}`).value = cfg.wavelengths[i];
-    }
+    if (!Array.isArray(cfg.wavelengths) || cfg.wavelengths.length !== 6) cfg.wavelengths = [...DEFAULT_NIRS_OPTODE.wavelengths];
+    $('nirs-meta-template').value = cfg.template; $('nirs-meta-dist').value = cfg.optodeDistance;
+    $('nirs-meta-grad').value = cfg.optodeGradients; $('nirs-meta-dpf').value = cfg.dpf;
+    $('nirs-meta-d').value = cfg.d; $('nirs-meta-dd').value = cfg.deltaD;
+    $('nirs-meta-k').value = cfg.k; $('nirs-meta-h').value = cfg.h;
+    $('nirs-meta-devid').value = cfg.deviceId; $('nirs-meta-rx').value = cfg.receivers;
+    $('nirs-meta-tx').value = cfg.lightSources; $('nirs-meta-adc').value = cfg.adc;
+    for (let i = 0; i < 6; i++) $(`nirs-meta-wl${i + 1}`).value = cfg.wavelengths[i];
   } catch (_) {}
   syncLocationButtons();
 }
-
 function getNirsOptodeConfig() {
   return {
-    template: $('nirs-meta-template').value.trim(),
-    optodeDistance: $('nirs-meta-dist').value.trim(),
-    optodeGradients: $('nirs-meta-grad').value.trim(),
-    dpf: $('nirs-meta-dpf').value.trim(),
-    d: $('nirs-meta-d').value.trim(),
-    deltaD: $('nirs-meta-dd').value.trim(),
-    k: $('nirs-meta-k').value.trim(),
-    h: $('nirs-meta-h').value.trim(),
-    deviceId: $('nirs-meta-devid').value.trim(),
-    receivers: $('nirs-meta-rx').value.trim(),
-    lightSources: $('nirs-meta-tx').value.trim(),
-    adc: $('nirs-meta-adc').value.trim(),
-    wavelengths: [
-      $('nirs-meta-wl1').value.trim(),
-      $('nirs-meta-wl2').value.trim(),
-      $('nirs-meta-wl3').value.trim(),
-      $('nirs-meta-wl4').value.trim(),
-      $('nirs-meta-wl5').value.trim(),
-      $('nirs-meta-wl6').value.trim()
-    ]
+    template: $('nirs-meta-template').value.trim(), optodeDistance: $('nirs-meta-dist').value.trim(),
+    optodeGradients: $('nirs-meta-grad').value.trim(), dpf: $('nirs-meta-dpf').value.trim(),
+    d: $('nirs-meta-d').value.trim(), deltaD: $('nirs-meta-dd').value.trim(),
+    k: $('nirs-meta-k').value.trim(), h: $('nirs-meta-h').value.trim(),
+    deviceId: $('nirs-meta-devid').value.trim(), receivers: $('nirs-meta-rx').value.trim(),
+    lightSources: $('nirs-meta-tx').value.trim(), adc: $('nirs-meta-adc').value.trim(),
+    wavelengths: [1,2,3,4,5,6].map(i => $(`nirs-meta-wl${i}`).value.trim())
   };
 }
-
 function saveNirsOptodeConfig(silent = false) {
-  try {
-    localStorage.setItem(NIRS_META_KEY, JSON.stringify(getNirsOptodeConfig()));
-    if (!silent) showToast('NIRS optode metadata saved');
-  } catch (_) {}
+  try { localStorage.setItem(NIRS_META_KEY, JSON.stringify(getNirsOptodeConfig())); if (!silent) showToast('NIRS optode metadata saved'); } catch (_) {}
 }
-
 function saveSensorLocations() {
-  try {
-    localStorage.setItem(SENSOR_LOC_KEY, JSON.stringify({
-      ox: state.ox.location,
-      nirs: state.nirs.location
-    }));
-  } catch (_) {}
+  try { localStorage.setItem(SENSOR_LOC_KEY, JSON.stringify({ ox: state.ox.location, nirs: state.nirs.location })); } catch (_) {}
 }
-
 function syncLocationButtons() {
-  document.querySelectorAll('[data-ox-loc]').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.oxLoc === state.ox.location);
-  });
-  document.querySelectorAll('[data-nirs-loc]').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.nirsLoc === state.nirs.location);
-  });
+  document.querySelectorAll('[data-ox-loc]').forEach(btn => btn.classList.toggle('active', btn.dataset.oxLoc === state.ox.location));
+  document.querySelectorAll('[data-nirs-loc]').forEach(btn => btn.classList.toggle('active', btn.dataset.nirsLoc === state.nirs.location));
   $('tx-loc-pill').textContent = state.nirs.connected ? state.nirs.location : '';
 }
 
@@ -1372,794 +964,434 @@ function blockAverageForChart(buffer, valKey, n, minKeepT) {
     const out = [];
     for (let i = 0; i < buffer.length; i++) {
       const p = buffer[i];
-      if (p.t >= minKeepT && p[valKey] != null && Number.isFinite(p[valKey])) {
-        out.push({ t: p.t, v: p[valKey], good: p.good !== false });
-      }
+      if (p.t >= minKeepT && p[valKey] != null && Number.isFinite(p[valKey])) out.push({ t: p.t, v: p[valKey], good: p.good !== false });
     }
     return out;
   }
-
-  const preCutoff = minKeepT - Math.max(15000, n * 4000);
-  const full = [];
-  let curBucket = -1;
-  let sumT = 0, sumV = 0, cnt = 0, allGood = true;
-
+  const preCutoff = minKeepT - Math.max(15000, n * 4000), full = [];
+  let curBucket = -1, sumT = 0, sumV = 0, cnt = 0, allGood = true;
   for (let i = 0; i < buffer.length; i++) {
     const p = buffer[i];
     if (p.t < preCutoff || p[valKey] == null || !Number.isFinite(p[valKey])) continue;
     const b = Math.floor(p.seq / n);
     if (b !== curBucket) {
-      if (cnt === n) {
-        const avgT = sumT / cnt;
-        if (avgT >= minKeepT) full.push({ t: avgT, v: sumV / cnt, good: allGood });
-      }
-      curBucket = b;
-      sumT = p.t;
-      sumV = p[valKey];
-      cnt = 1;
-      allGood = p.good !== false;
+      if (cnt === n && (sumT / cnt) >= minKeepT) full.push({ t: sumT / cnt, v: sumV / cnt, good: allGood });
+      curBucket = b; sumT = p.t; sumV = p[valKey]; cnt = 1; allGood = p.good !== false;
     } else {
-      sumT += p.t;
-      sumV += p[valKey];
-      cnt++;
-      if (p.good === false) allGood = false;
+      sumT += p.t; sumV += p[valKey]; cnt++; if (p.good === false) allGood = false;
     }
   }
-
-  if (cnt === n) {
-    const avgT = sumT / cnt;
-    if (avgT >= minKeepT) full.push({ t: avgT, v: sumV / cnt, good: allGood });
-  } else if (full.length === 0 && cnt > 0) {
-    const avgT = sumT / cnt;
-    if (avgT >= minKeepT) full.push({ t: avgT, v: sumV / cnt, good: allGood });
-  }
+  if ((cnt === n || (full.length === 0 && cnt > 0)) && (sumT / cnt) >= minKeepT) full.push({ t: sumT / cnt, v: sumV / cnt, good: allGood });
   return full;
 }
 
-// ==================== INDEXEDDB LOG STORAGE ====================
+// ==================== INDEXEDDB ====================
 const DB_NAME = 'OxHRV_DB', STORE_NAME = 'sessions';
 function openDB() {
   return new Promise((res, rej) => {
     const req = indexedDB.open(DB_NAME, 1);
     req.onupgradeneeded = () => req.result.createObjectStore(STORE_NAME, { keyPath: 'id' });
-    req.onsuccess = () => res(req.result);
-    req.onerror = () => rej(req.error);
+    req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error);
   });
 }
 async function saveSessionDB(sess) {
   const db = await openDB();
-  return new Promise((res, rej) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    tx.objectStore(STORE_NAME).put(sess);
-    tx.oncomplete = () => res();
-    tx.onerror = () => rej(tx.error);
-  });
+  return new Promise((res, rej) => { const tx = db.transaction(STORE_NAME, 'readwrite'); tx.objectStore(STORE_NAME).put(sess); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); });
 }
 async function getAllSessionsDB() {
   const db = await openDB();
   return new Promise((res, rej) => {
-    const tx = db.transaction(STORE_NAME, 'readonly');
-    const req = tx.objectStore(STORE_NAME).getAll();
-    req.onsuccess = () => res(req.result.sort((a, b) => b.startMs - a.startMs));
-    req.onerror = () => rej(req.error);
+    const tx = db.transaction(STORE_NAME, 'readonly'), req = tx.objectStore(STORE_NAME).getAll();
+    req.onsuccess = () => res(req.result.sort((a, b) => b.startMs - a.startMs)); req.onerror = () => rej(req.error);
   });
 }
 async function deleteSessionDB(id) {
   const db = await openDB();
-  return new Promise((res, rej) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    tx.objectStore(STORE_NAME).delete(id);
-    tx.oncomplete = () => res();
-    tx.onerror = () => rej(tx.error);
-  });
+  return new Promise((res, rej) => { const tx = db.transaction(STORE_NAME, 'readwrite'); tx.objectStore(STORE_NAME).delete(id); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); });
 }
-async function refreshLogBadge() {
-  try {
-    const all = await getAllSessionsDB();
-    $('log-count-badge').textContent = `(${all.length})`;
-  } catch (_) {}
-}
+async function refreshLogBadge() { try { $('log-count-badge').textContent = `(${(await getAllSessionsDB()).length})`; } catch (_) {} }
 
-// ==================== PORTAMON LSL (WEBSOCKET BRIDGE) ====================
+// ==================== PORTAMON LSL + OXYSOFT EVENTS ====================
 function autoMapNirsChannels(labels) {
-  const map = { tsi: -1, tsiFf: -1, tx1O2: -1, tx1Hh: -1, tx2O2: -1, tx2Hh: -1, tx3O2: -1, tx3Hh: -1 };
-  const norm = labels.map(l => String(l || '').toLowerCase());
-
-  const o2List = [];
-  const hhList = [];
-
+  const map = { tsi: -1, tsiFf: -1, tx1O2: -1, tx1Hh: -1, tx2O2: -1, tx2Hh: -1, tx3O2: -1, tx3Hh: -1, event: -1 };
+  const norm = labels.map(l => String(l || '').toLowerCase()), o2List = [], hhList = [];
   norm.forEach((s, i) => {
+    if ((/\bevent\b/.test(s) || /\bmarker\b/.test(s)) && map.event === -1) { map.event = i; return; }
     const isTsi = /\btsi\b/.test(s) || s.includes('tsi%') || s.includes('tsi ');
     const isFit = s.includes('fit') || /\bff\b/.test(s);
     if (isTsi && isFit && map.tsiFf === -1) { map.tsiFf = i; return; }
     if (isTsi && !isFit && map.tsi === -1) { map.tsi = i; return; }
-
     const isO2 = s.includes('o2hb') || s.includes('oxy');
     const isHh = (s.includes('hhb') || s.includes('deoxy')) && !s.includes('o2hb') && !s.includes('thb');
-    const isTx1 = /tx\s*1|t1\b|ch\s*1\b/.test(s);
-    const isTx2 = /tx\s*2|t2\b|ch\s*2\b/.test(s);
-    const isTx3 = /tx\s*3|t3\b|ch\s*3\b/.test(s);
-
+    const isTx1 = /tx\s*1|t1\b|ch\s*1\b/.test(s), isTx2 = /tx\s*2|t2\b|ch\s*2\b/.test(s), isTx3 = /tx\s*3|t3\b|ch\s*3\b/.test(s);
     if (isO2) {
       o2List.push(i);
-      if (isTx1 && map.tx1O2 === -1) map.tx1O2 = i;
-      else if (isTx2 && map.tx2O2 === -1) map.tx2O2 = i;
-      else if (isTx3 && map.tx3O2 === -1) map.tx3O2 = i;
+      if (isTx1 && map.tx1O2 === -1) map.tx1O2 = i; else if (isTx2 && map.tx2O2 === -1) map.tx2O2 = i; else if (isTx3 && map.tx3O2 === -1) map.tx3O2 = i;
     } else if (isHh) {
       hhList.push(i);
-      if (isTx1 && map.tx1Hh === -1) map.tx1Hh = i;
-      else if (isTx2 && map.tx2Hh === -1) map.tx2Hh = i;
-      else if (isTx3 && map.tx3Hh === -1) map.tx3Hh = i;
+      if (isTx1 && map.tx1Hh === -1) map.tx1Hh = i; else if (isTx2 && map.tx2Hh === -1) map.tx2Hh = i; else if (isTx3 && map.tx3Hh === -1) map.tx3Hh = i;
     }
   });
-
   if (map.tx1O2 === -1 && o2List[0] !== undefined) map.tx1O2 = o2List[0];
   if (map.tx2O2 === -1 && o2List[1] !== undefined) map.tx2O2 = o2List[1];
   if (map.tx3O2 === -1 && o2List[2] !== undefined) map.tx3O2 = o2List[2];
   if (map.tx1Hh === -1 && hhList[0] !== undefined) map.tx1Hh = hhList[0];
   if (map.tx2Hh === -1 && hhList[1] !== undefined) map.tx2Hh = hhList[1];
   if (map.tx3Hh === -1 && hhList[2] !== undefined) map.tx3Hh = hhList[2];
-
-  const overrides = [
-    ['tsi', 'map-tsi'], ['tsiFf', 'map-tsiff'],
-    ['tx1O2', 'map-tx1-o2'], ['tx1Hh', 'map-tx1-hh'],
-    ['tx2O2', 'map-tx2-o2'], ['tx2Hh', 'map-tx2-hh'],
-    ['tx3O2', 'map-tx3-o2'], ['tx3Hh', 'map-tx3-hh']
-  ];
-  for (const [k, id] of overrides) {
+  for (const [k, id] of [['tsi','map-tsi'],['tsiFf','map-tsiff'],['tx1O2','map-tx1-o2'],['tx1Hh','map-tx1-hh'],['tx2O2','map-tx2-o2'],['tx2Hh','map-tx2-hh'],['tx3O2','map-tx3-o2'],['tx3Hh','map-tx3-hh'],['event','map-event']]) {
     const raw = $(id).value.trim();
-    if (raw !== '') {
-      const idx = parseInt(raw, 10);
-      if (!isNaN(idx) && idx >= 0) map[k] = idx;
-    }
+    if (raw !== '') { const idx = parseInt(raw, 10); if (!isNaN(idx) && idx >= 0) map[k] = idx; }
   }
   return map;
 }
 
 function renderNirsChannelsLog() {
   const chs = state.nirs.channels;
-  if (!chs.length) {
-    $('nirs-channels-list').textContent = 'Not connected to OxySoft LSL yet.';
-    return;
-  }
+  if (!chs.length) { $('nirs-channels-list').textContent = 'Not connected to OxySoft LSL yet.'; return; }
   const m = state.nirs.map;
   const lines = chs.map((c, i) => `[${i}] ${c}`);
-  lines.push('');
-  lines.push(`Mapped -> TSI:${m.tsi} | FF:${m.tsiFf} | Tx1(${m.tx1O2},${m.tx1Hh}) | Tx2(${m.tx2O2},${m.tx2Hh}) | Tx3(${m.tx3O2},${m.tx3Hh})`);
+  lines.push('', `Mapped -> TSI:${m.tsi} | FF:${m.tsiFf} | Tx1(${m.tx1O2},${m.tx1Hh}) | Tx2(${m.tx2O2},${m.tx2Hh}) | Tx3(${m.tx3O2},${m.tx3Hh}) | EvCh:${m.event}`);
+  lines.push(`Events Stream -> ${state.nirs.eventsConnected ? (state.nirs.eventsStreamName || 'OxySoft Events') : 'Not detected'}`);
   $('nirs-channels-list').textContent = lines.join('\n');
 }
 
+function handleIncomingOxySoftEvent(rawLabel, tsMs, sourceName = 'OxySoft Events') {
+  const labelStr = String(rawLabel ?? '').trim();
+  const now = Date.now(), dedupeKey = `${sourceName}:${labelStr}`;
+  if (state.nirs.lastEventKey === dedupeKey && (now - state.nirs.lastEventAt) < 250) return;
+  state.nirs.lastEventKey = dedupeKey; state.nirs.lastEventAt = now;
+  logGatt(`[NIRS Event] "${labelStr || '(empty)'}" from ${sourceName}`);
+  if (!state.nirs.syncEvents) return;
+  if (!state.recording) { showToast(`OxySoft event "${labelStr || 'marker'}" received (preview)`); return; }
+
+  const rawMs = (typeof tsMs === 'number' && Number.isFinite(tsMs) && Math.abs(now - tsMs) < 15000) ? tsMs : now;
+  const clampedMs = Math.max(state.recStartMs, rawMs);
+  const rawElapsedSec = (clampedMs - state.recStartMs) / 1000;
+  const useRound = Boolean(state.meta.round5s);
+  const finalElapsed = useRound ? roundSecToNearest5(rawElapsedSec) : +rawElapsedSec.toFixed(2);
+  const finalMs = useRound ? Math.round(state.recStartMs + finalElapsed * 1000) : Math.round(clampedMs);
+
+  const parsed = parseOxySoftEventLabel(labelStr, eventLetter(state.events.length));
+  const evObj = { letter: parsed.letter, name: parsed.name, rTag: formatEventForR(parsed.letter, parsed.name), t: finalMs, elapsed: finalElapsed, source: 'OxySoft' };
+  state.events.push(evObj);
+  renderEventChips(); updateTimers(); drawCharts();
+  showToast(`OxySoft event: ${evObj.rTag} (${fmtDur(evObj.elapsed)})`);
+}
+
 function connectNirsLsl() {
-  if (state.nirs.ws) {
-    try { state.nirs.ws.close(); } catch (_) {}
-    state.nirs.ws = null;
-    onNirsDisconnected();
-    return;
-  }
+  if (state.nirs.ws) { try { state.nirs.ws.close(); } catch (_) {} state.nirs.ws = null; onNirsDisconnected(); return; }
   const url = ($('cfg-nirs-ws').value || 'ws://127.0.0.1:8765').trim();
   logGatt(`[NIRS] Connecting to ${url}...`);
   try {
     const ws = new WebSocket(url);
     state.nirs.ws = ws;
-
-    ws.onopen = () => {
-      state.nirs.connected = true;
-      state.nirs.quality = 'poor';
-      logGatt(`[NIRS] WebSocket connected (${url})`);
-      updateSensorUI();
-      showToast('Connected to LSL bridge');
-    };
-
+    ws.onopen = () => { state.nirs.connected = true; state.nirs.quality = 'poor'; logGatt(`[NIRS] WebSocket connected (${url})`); updateSensorUI(); showToast('Connected to LSL bridge'); };
     ws.onmessage = (ev) => {
-      let msg;
-      try { msg = JSON.parse(ev.data); } catch (_) { return; }
-
-      if (msg.type === 'status') {
-        $('nirs-stream-info').textContent = msg.message || '';
-        if (!msg.connected) {
-          state.nirs.quality = 'poor';
-          updateLiveReadouts();
-        }
-        return;
+      let msg; try { msg = JSON.parse(ev.data); } catch (_) { return; }
+      if (msg.type === 'status') { $('nirs-stream-info').textContent = msg.message || ''; if (!msg.connected) { state.nirs.quality = 'poor'; updateLiveReadouts(); } return; }
+      if (msg.type === 'events_status') {
+        state.nirs.eventsConnected = Boolean(msg.connected); state.nirs.eventsStreamName = msg.stream_name || '';
+        if (state.nirs.eventsConnected) logGatt(`[NIRS] LSL events stream '${state.nirs.eventsStreamName || 'OxySoft Events'}' connected`);
+        renderNirsChannelsLog(); updateSensorUI(); return;
       }
-
+      if (msg.type === 'event') { handleIncomingOxySoftEvent(msg.label, msg.t, msg.stream || state.nirs.eventsStreamName || 'OxySoft Events'); return; }
       if (msg.type === 'meta') {
-        state.nirs.streamName = msg.stream_name || 'OxySoft';
-        state.nirs.srate = msg.srate || 10;
+        state.nirs.streamName = msg.stream_name || 'OxySoft'; state.nirs.srate = msg.srate || 10;
         state.nirs.channels = Array.isArray(msg.channels) ? msg.channels : [];
         state.nirs.map = autoMapNirsChannels(state.nirs.channels);
-        renderNirsChannelsLog();
-        logGatt(`[NIRS] LSL stream '${state.nirs.streamName}' @ ${state.nirs.srate} Hz (${state.nirs.channels.length} ch)`);
-        updateSensorUI();
-        return;
+        if (msg.events_connected !== undefined) { state.nirs.eventsConnected = Boolean(msg.events_connected); state.nirs.eventsStreamName = msg.events_stream_name || ''; }
+        renderNirsChannelsLog(); logGatt(`[NIRS] LSL stream '${state.nirs.streamName}' @ ${state.nirs.srate} Hz (${state.nirs.channels.length} ch)`);
+        updateSensorUI(); return;
       }
-
       if (msg.type === 'samples' && Array.isArray(msg.samples)) {
-        const m = state.nirs.map;
-        const pick = (row, idx) => (idx >= 0 && idx < row.length && row[idx] != null && Number.isFinite(row[idx])) ? row[idx] : null;
-        const batchNow = Date.now();
-        const dt = 1000 / Math.max(1, state.nirs.srate || 10);
-        const count = msg.samples.length;
+        const m = state.nirs.map, pick = (row, idx) => (idx >= 0 && idx < row.length && row[idx] != null && Number.isFinite(row[idx])) ? row[idx] : null;
+        const batchNow = Date.now(), dt = 1000 / Math.max(1, state.nirs.srate || 10), count = msg.samples.length;
         for (let i = 0; i < count; i++) {
-          const s = msg.samples[i];
-          const row = s.v || [];
-          const ts = (typeof s.t === 'number' && Number.isFinite(s.t))
-            ? s.t
-            : Math.round(batchNow - (count - 1 - i) * dt);
+          const s = msg.samples[i], row = s.v || [];
+          const ts = (typeof s.t === 'number' && Number.isFinite(s.t)) ? s.t : Math.round(batchNow - (count - 1 - i) * dt);
+          if (m.event >= 0 && m.event < row.length) {
+            const evVal = row[m.event];
+            if (typeof evVal === 'string' && evVal.trim() !== '') handleIncomingOxySoftEvent(evVal.trim(), ts, 'OxySoft Data Ch');
+            else if (typeof evVal === 'number' && Number.isFinite(evVal)) {
+              if (evVal !== 0 && evVal !== state.nirs.lastNumericEventVal) {
+                handleIncomingOxySoftEvent((evVal >= 65 && evVal <= 90 && Number.isInteger(evVal)) ? String.fromCharCode(evVal) : String(evVal), ts, 'OxySoft Data Ch');
+              }
+              state.nirs.lastNumericEventVal = evVal;
+            }
+          }
           ingestNirsSample({
-            t: ts,
-            tsi: pick(row, m.tsi),
-            tsiFf: pick(row, m.tsiFf),
-            tx1O2: pick(row, m.tx1O2),
-            tx1Hh: pick(row, m.tx1Hh),
-            tx2O2: pick(row, m.tx2O2),
-            tx2Hh: pick(row, m.tx2Hh),
-            tx3O2: pick(row, m.tx3O2),
-            tx3Hh: pick(row, m.tx3Hh)
+            t: ts, tsi: pick(row, m.tsi), tsiFf: pick(row, m.tsiFf),
+            tx1O2: pick(row, m.tx1O2), tx1Hh: pick(row, m.tx1Hh),
+            tx2O2: pick(row, m.tx2O2), tx2Hh: pick(row, m.tx2Hh),
+            tx3O2: pick(row, m.tx3O2), tx3Hh: pick(row, m.tx3Hh)
           });
         }
         updateLiveReadouts();
       }
     };
-
-    ws.onerror = () => {
-      logGatt('[NIRS] WebSocket error. Make sure lsl_bridge.py is running.');
-      showToast('LSL bridge unreachable. Start lsl_bridge.py first.');
-    };
-
-    ws.onclose = () => {
-      state.nirs.ws = null;
-      onNirsDisconnected();
-    };
-  } catch (err) {
-    logGatt(`[NIRS] Connect error: ${formatErr(err)}`);
-    showToast(`LSL error: ${formatErr(err)}`);
-  }
+    ws.onerror = () => { logGatt('[NIRS] WebSocket error. Make sure lsl_bridge.py is running.'); showToast('LSL bridge unreachable. Start lsl_bridge.py first.'); };
+    ws.onclose = () => { state.nirs.ws = null; onNirsDisconnected(); };
+  } catch (err) { logGatt(`[NIRS] Connect error: ${formatErr(err)}`); showToast(`LSL error: ${formatErr(err)}`); }
 }
-
 function onNirsDisconnected() {
-  state.nirs.connected = false;
-  state.nirs.quality = 'off';
-  updateSensorUI();
-  logGatt('[NIRS] Disconnected');
+  state.nirs.connected = false; state.nirs.eventsConnected = false; state.nirs.eventsStreamName = '';
+  state.nirs.lastNumericEventVal = 0; state.nirs.quality = 'off'; updateSensorUI(); logGatt('[NIRS] Disconnected');
 }
-
 function ingestNirsSample(sample) {
   state.nirs.lastPacketMs = sample.t;
-  state.nirs.tsi = sample.tsi;
-  state.nirs.tsiFf = sample.tsiFf;
-  state.nirs.tx1O2 = sample.tx1O2;
-  state.nirs.tx1Hh = sample.tx1Hh;
-  state.nirs.tx2O2 = sample.tx2O2;
-  state.nirs.tx2Hh = sample.tx2Hh;
-  state.nirs.tx3O2 = sample.tx3O2;
-  state.nirs.tx3Hh = sample.tx3Hh;
-
+  state.nirs.tsi = sample.tsi; state.nirs.tsiFf = sample.tsiFf;
+  state.nirs.tx1O2 = sample.tx1O2; state.nirs.tx1Hh = sample.tx1Hh;
+  state.nirs.tx2O2 = sample.tx2O2; state.nirs.tx2Hh = sample.tx2Hh;
+  state.nirs.tx3O2 = sample.tx3O2; state.nirs.tx3Hh = sample.tx3Hh;
   const ffOk = sample.tsiFf == null || sample.tsiFf >= 99.0;
-  const hasData = sample.tsi != null || sample.tx1O2 != null;
-  state.nirs.quality = (hasData && ffOk) ? 'good' : 'poor';
-
-  state.liveNirs.push({
-    seq: state.liveSeq.nirs++,
-    ...sample,
-    good: state.nirs.quality === 'good'
-  });
+  state.nirs.quality = ((sample.tsi != null || sample.tx1O2 != null) && ffOk) ? 'good' : 'poor';
+  state.liveNirs.push({ seq: state.liveSeq.nirs++, ...sample, good: state.nirs.quality === 'good' });
   trimWindow(state.liveNirs, sample.t - LIVE_BUFFER_MS);
-
-  if (isWithinRecWindow(sample.t)) {
-    state.recNirs.push(sample);
-  }
+  if (isWithinRecWindow(sample.t)) state.recNirs.push(sample);
 }
 
 // ==================== BLE: NONIN WRISTOX2 3150 ====================
 async function connectWristOx() {
-  if (state.ox.connected && state.ox.device) {
-    try { if (state.ox.device.gatt.connected) state.ox.device.gatt.disconnect(); } catch (_) {}
-    onOxDisconnected();
-    return;
-  }
-  if (!navigator.bluetooth) {
-    showToast('Use Chrome/Edge/Brave on Mac or Windows.');
-    return;
-  }
+  if (state.ox.connected && state.ox.device) { try { if (state.ox.device.gatt.connected) state.ox.device.gatt.disconnect(); } catch (_) {} onOxDisconnected(); return; }
+  if (!navigator.bluetooth) { showToast('Use Chrome/Edge/Brave on Mac or Windows.'); return; }
   let step = '1/4 Scanning WristOx';
   try {
-    const mode = $('cfg-ox-filter').value;
-    const reqOpts = { optionalServices: [NONIN_SERVICE, CTS_SERVICE, DIS_SERVICE] };
+    const mode = $('cfg-ox-filter').value, reqOpts = { optionalServices: [NONIN_SERVICE, CTS_SERVICE, DIS_SERVICE] };
     if (mode === 'name') reqOpts.filters = [{ namePrefix: 'Nonin' }];
     else if (mode === 'service') reqOpts.filters = [{ services: [NONIN_SERVICE] }];
     else reqOpts.acceptAllDevices = true;
-
     logGatt(`[WristOx] 1/4 Scanning (filter: ${mode})...`);
     const dev = await navigator.bluetooth.requestDevice(reqOpts);
-    state.ox.device = dev;
-    state.ox.bda = '';
-    state.ox.serial = extractNoninNameId(dev.name || '');
-    state.ox.loggedPpgSample = false;
+    state.ox.device = dev; state.ox.bda = ''; state.ox.serial = extractNoninNameId(dev.name || ''); state.ox.loggedPpgSample = false;
     dev.addEventListener('gattserverdisconnected', onOxDisconnected);
-
-    step = '2/4 Connecting GATT';
-    logGatt(`[WristOx] 2/4 Connecting to ${dev.name || dev.id}...`);
-    const server = await dev.gatt.connect();
-    state.ox.server = server;
-    await sleep(300);
-
+    step = '2/4 Connecting GATT'; logGatt(`[WristOx] 2/4 Connecting to ${dev.name || dev.id}...`);
+    const server = await dev.gatt.connect(); state.ox.server = server; await sleep(300);
     try {
       const dis = await server.getPrimaryService(DIS_SERVICE);
-      try {
-        const sysVal = await (await dis.getCharacteristic(DIS_SYSTEM_ID)).readValue();
-        const bda = parseSystemIdToBda(sysVal);
-        if (bda) { state.ox.bda = bda; logGatt(`[WristOx] BDA: ${bda}`); }
-      } catch (_) {}
-      try {
-        const serVal = await (await dis.getCharacteristic(DIS_SERIAL)).readValue();
-        const serStr = new TextDecoder().decode(serVal).replace(/\0/g, '').trim();
-        if (serStr) { state.ox.serial = serStr; logGatt(`[WristOx] Serial: ${serStr}`); }
-      } catch (_) {}
+      try { const bda = parseSystemIdToBda(await (await dis.getCharacteristic(DIS_SYSTEM_ID)).readValue()); if (bda) { state.ox.bda = bda; logGatt(`[WristOx] BDA: ${bda}`); } } catch (_) {}
+      try { const serStr = new TextDecoder().decode(await (await dis.getCharacteristic(DIS_SERIAL)).readValue()).replace(/\0/g, '').trim(); if (serStr) { state.ox.serial = serStr; logGatt(`[WristOx] Serial: ${serStr}`); } } catch (_) {}
     } catch (_) {}
-
     step = '3/4 Discovering Nonin service';
-    logGatt('[WristOx] 3/4 Getting Nonin service...');
-    const svc = await server.getPrimaryService(NONIN_SERVICE);
-    await sleep(220);
-
+    const svc = await server.getPrimaryService(NONIN_SERVICE); await sleep(220);
     const charMap = {};
-    try {
-      const chars = await svc.getCharacteristics();
-      for (const c of chars) charMap[normUuid(c.uuid)] = c;
-    } catch (e) {
-      logGatt('[WristOx] getCharacteristics fallback: ' + formatErr(e));
-    }
-
-    async function getChar(uuid) {
-      const u = normUuid(uuid);
-      if (charMap[u]) return charMap[u];
-      try { const c = await svc.getCharacteristic(u); charMap[u] = c; return c; } catch (_) { return null; }
-    }
-
+    try { for (const c of await svc.getCharacteristics()) charMap[normUuid(c.uuid)] = c; } catch (e) { logGatt('[WristOx] getCharacteristics fallback: ' + formatErr(e)); }
+    const getChar = async (uuid) => { const u = normUuid(uuid); if (charMap[u]) return charMap[u]; try { const c = await svc.getCharacteristic(u); charMap[u] = c; return c; } catch (_) { return null; } };
     step = '4/4 Subscribing streams';
     const oxChar = await getChar(NONIN_OXIMETRY);
-    if (oxChar) {
-      oxChar.addEventListener('characteristicvaluechanged', onOxOximetry);
-      await oxChar.startNotifications();
-      logGatt('[WristOx] Subscribed Oximetry (1 Hz)');
-      await sleep(220);
-    }
-
+    if (oxChar) { oxChar.addEventListener('characteristicvaluechanged', onOxOximetry); await oxChar.startNotifications(); logGatt('[WristOx] Subscribed Oximetry (1 Hz)'); await sleep(220); }
     const ctrlChar = await getChar(NONIN_CTRL_PT);
     if (ctrlChar) {
       state.ox.ctrlChar = ctrlChar;
-      try {
-        ctrlChar.addEventListener('characteristicvaluechanged', (ev) => {
-          const hx = toHex(ev.target.value);
-          logGatt(`[WristOx] CTRL RESP: ${hx}`);
-          $('ox-time-feedback').textContent = `Control Point response: ${hx}`;
-        });
-        await ctrlChar.startNotifications();
-        await sleep(220);
-      } catch (e) {
-        logGatt('[WristOx] CTRL notify skipped: ' + formatErr(e));
-      }
+      try { ctrlChar.addEventListener('characteristicvaluechanged', (ev) => { const hx = toHex(ev.target.value); logGatt(`[WristOx] CTRL RESP: ${hx}`); $('ox-time-feedback').textContent = `Control Point response: ${hx}`; }); await ctrlChar.startNotifications(); await sleep(220); } catch (e) { logGatt('[WristOx] CTRL notify skipped: ' + formatErr(e)); }
     }
-
-    try {
-      const cts = await server.getPrimaryService(CTS_SERVICE);
-      state.ox.ctsChar = await cts.getCharacteristic(CTS_CHAR);
-    } catch (_) {
-      state.ox.ctsChar = null;
-    }
-
-    const cfgPpg = normUuid($('cfg-ppg-uuid').value || '');
-    const ppgCandidates = [...new Set([cfgPpg, ...NONIN_PPG_ALTS].filter(Boolean))];
-    for (const u of ppgCandidates) {
+    try { state.ox.ctsChar = await (await server.getPrimaryService(CTS_SERVICE)).getCharacteristic(CTS_CHAR); } catch (_) { state.ox.ctsChar = null; }
+    for (const u of [...new Set([normUuid($('cfg-ppg-uuid').value || ''), ...NONIN_PPG_ALTS].filter(Boolean))]) {
       const c = await getChar(u);
-      if (c) {
-        try {
-          c.addEventListener('characteristicvaluechanged', onOxPpg);
-          await c.startNotifications();
-          logGatt(`[WristOx] Subscribed PPG (${u}) [background]`);
-          break;
-        } catch (e) {
-          logGatt(`[WristOx] PPG subscribe failed: ${formatErr(e)}`);
-        }
-      }
+      if (c) { try { c.addEventListener('characteristicvaluechanged', onOxPpg); await c.startNotifications(); logGatt(`[WristOx] Subscribed PPG (${u}) [background]`); break; } catch (e) { logGatt(`[WristOx] PPG subscribe failed: ${formatErr(e)}`); } }
     }
-
-    state.ox.connected = true;
-    updateSensorUI();
-    showToast(`WristOx connected (${state.ox.bda || state.ox.serial || dev.name})`);
+    state.ox.connected = true; updateSensorUI(); showToast(`WristOx connected (${state.ox.bda || state.ox.serial || dev.name})`);
   } catch (err) {
-    const msg = formatErr(err);
-    logGatt(`[WristOx] Error at ${step}: ${msg}`);
-    if (!isCancelErr(err)) showToast(`WristOx (${step}): ${msg}`);
+    const msg = formatErr(err); logGatt(`[WristOx] Error at ${step}: ${msg}`); if (!isCancelErr(err)) showToast(`WristOx (${step}): ${msg}`);
   }
 }
-
-function onOxDisconnected() {
-  state.ox.connected = false;
-  state.ox.ctrlChar = null;
-  state.ox.ctsChar = null;
-  state.ox.quality = 'off';
-  updateSensorUI();
-  logGatt('[WristOx] Disconnected');
-}
-
+function onOxDisconnected() { state.ox.connected = false; state.ox.ctrlChar = null; state.ox.ctsChar = null; state.ox.quality = 'off'; updateSensorUI(); logGatt('[WristOx] Disconnected'); }
 function onOxOximetry(ev) {
-  const dv = ev.target.value;
-  const now = Date.now();
+  const dv = ev.target.value, now = Date.now();
   if (!dv || dv.byteLength < 10) return;
-  const status = dv.getUint8(1);
-  const spo2Raw = dv.getUint8(7);
-  const hrRaw = dv.getUint16(8, false);
-
-  const spo2 = (spo2Raw >= 1 && spo2Raw <= 100) ? spo2Raw : null;
-  const hr = (hrRaw >= 18 && hrRaw <= 321) ? hrRaw : null;
-  const sensorFault = !!(status & 0x40);
-  const searching = !!(status & 0x20);
-  const weakSig = !!(status & 0x08);
-  const q = (!spo2 || !hr || sensorFault || searching || weakSig) ? 'poor' : 'good';
-
-  state.ox.spo2 = spo2;
-  state.ox.hr = hr;
-  state.ox.quality = q;
-
-  if (spo2 != null) {
-    state.liveSpo2.push({ seq: state.liveSeq.spo2++, t: now, spo2, hr });
-    trimWindow(state.liveSpo2, now - LIVE_BUFFER_MS);
-  }
+  const status = dv.getUint8(1), spo2Raw = dv.getUint8(7), hrRaw = dv.getUint16(8, false);
+  const spo2 = (spo2Raw >= 1 && spo2Raw <= 100) ? spo2Raw : null, hr = (hrRaw >= 18 && hrRaw <= 321) ? hrRaw : null;
+  state.ox.spo2 = spo2; state.ox.hr = hr;
+  state.ox.quality = (!spo2 || !hr || (status & 0x40) || (status & 0x20) || (status & 0x08)) ? 'poor' : 'good';
+  if (spo2 != null) { state.liveSpo2.push({ seq: state.liveSeq.spo2++, t: now, spo2, hr }); trimWindow(state.liveSpo2, now - LIVE_BUFFER_MS); }
   if (isWithinRecWindow(now)) state.recSpo2.push({ t: now, spo2 });
   updateLiveReadouts();
 }
-
 function onOxPpg(ev) {
-  const dv = ev.target.value;
-  const now = Date.now();
+  const dv = ev.target.value, now = Date.now();
   if (!dv) return;
   const len = dv.byteLength;
-  if (!state.ox.loggedPpgSample) {
-    state.ox.loggedPpgSample = true;
-    logGatt(`[WristOx] PPG pkt (${len}B): ${toHex(dv).slice(0, 48)}...`);
-  }
+  if (!state.ox.loggedPpgSample) { state.ox.loggedPpgSample = true; logGatt(`[WristOx] PPG pkt (${len}B): ${toHex(dv).slice(0, 48)}...`); }
   if (!state.recording) return;
-
-  let offset = 0;
-  let count = Math.floor(len / 2);
-  if (len === 52) { offset = 0; count = 25; }
-  else if (len === 53) { offset = 1; count = 25; }
-  if (count <= 0) return;
-
+  let offset = 0, count = Math.floor(len / 2);
+  if (len === 52) { offset = 0; count = 25; } else if (len === 53) { offset = 1; count = 25; }
   const dt = 1000 / 75;
   for (let i = 0; i < count; i++) {
     const sampleT = Math.round(now - (count - 1 - i) * dt);
-    if (!isWithinRecWindow(sampleT)) continue;
-    const val = dv.getUint16(offset + i * 2, false);
-    state.recPpg.push({ t: sampleT, v: val });
+    if (isWithinRecWindow(sampleT)) state.recPpg.push({ t: sampleT, v: dv.getUint16(offset + i * 2, false) });
   }
 }
-
 async function setWristOxDateTime() {
-  const now = new Date();
-  const feedback = $('ox-time-feedback');
-  if (state.sim.active && !state.ox.device) {
-    feedback.textContent = `Simulated sync: ${now.toLocaleString()}`;
-    showToast('WristOx Date & Time synced (Demo)');
-    return;
-  }
+  const now = new Date(), feedback = $('ox-time-feedback');
+  if (state.sim.active && !state.ox.device) { feedback.textContent = `Simulated sync: ${now.toLocaleString()}`; showToast('WristOx Date & Time synced (Demo)'); return; }
   try {
     if (state.ox.ctsChar) {
-      const buf = new ArrayBuffer(10);
-      const dv = new DataView(buf);
-      dv.setUint16(0, now.getFullYear(), true);
-      dv.setUint8(2, now.getMonth() + 1);
-      dv.setUint8(3, now.getDate());
-      dv.setUint8(4, now.getHours());
-      dv.setUint8(5, now.getMinutes());
-      dv.setUint8(6, now.getSeconds());
-      dv.setUint8(7, now.getDay() === 0 ? 7 : now.getDay());
-      dv.setUint8(8, 0);
-      dv.setUint8(9, 1);
+      const buf = new ArrayBuffer(10), dv = new DataView(buf);
+      dv.setUint16(0, now.getFullYear(), true); dv.setUint8(2, now.getMonth() + 1); dv.setUint8(3, now.getDate());
+      dv.setUint8(4, now.getHours()); dv.setUint8(5, now.getMinutes()); dv.setUint8(6, now.getSeconds());
+      dv.setUint8(7, now.getDay() === 0 ? 7 : now.getDay()); dv.setUint8(8, 0); dv.setUint8(9, 1);
       await writeCharSafe(state.ox.ctsChar, buf);
-      feedback.textContent = `Synced via Current Time Service: ${now.toLocaleString()}`;
-      showToast('WristOx Date & Time updated');
-      return;
+      feedback.textContent = `Synced via Current Time Service: ${now.toLocaleString()}`; showToast('WristOx Date & Time updated'); return;
     }
     if (state.ox.ctrlChar) {
       const op = parseInt($('cfg-time-op').value || '0x61', 16) & 0xff;
-      const payload = new Uint8Array([
-        op, now.getFullYear() % 100, now.getMonth() + 1, now.getDate(),
-        now.getHours(), now.getMinutes(), now.getSeconds()
-      ]);
+      const payload = new Uint8Array([op, now.getFullYear() % 100, now.getMonth() + 1, now.getDate(), now.getHours(), now.getMinutes(), now.getSeconds()]);
       await writeCharSafe(state.ox.ctrlChar, payload);
-      const hx = toHex(payload);
-      logGatt(`[WristOx] CTRL WRITE: ${hx}`);
-      feedback.textContent = `Sent ${now.toLocaleString()} [${hx}]`;
-      showToast('Date & Time sent to WristOx');
-      return;
+      const hx = toHex(payload); logGatt(`[WristOx] CTRL WRITE: ${hx}`); feedback.textContent = `Sent ${now.toLocaleString()} [${hx}]`; showToast('Date & Time sent to WristOx'); return;
     }
     showToast('No Time/Control Point characteristic found on WristOx');
   } catch (err) {
-    const msg = formatErr(err);
-    feedback.textContent = 'Sync error: ' + msg;
-    logGatt('[WristOx] Set Date/Time error: ' + msg);
-    showToast('Set Date/Time failed: ' + msg);
+    const msg = formatErr(err); feedback.textContent = 'Sync error: ' + msg; logGatt('[WristOx] Set Date/Time error: ' + msg); showToast('Set Date/Time failed: ' + msg);
   }
 }
 
 // ==================== BLE: POLAR H10 ====================
 async function connectH10() {
-  if (state.h10.connected && state.h10.device) {
-    try { if (state.h10.device.gatt.connected) state.h10.device.gatt.disconnect(); } catch (_) {}
-    onH10Disconnected();
-    return;
-  }
-  if (!navigator.bluetooth) {
-    showToast('Use Chrome/Edge/Brave on Mac or Windows.');
-    return;
-  }
+  if (state.h10.connected && state.h10.device) { try { if (state.h10.device.gatt.connected) state.h10.device.gatt.disconnect(); } catch (_) {} onH10Disconnected(); return; }
+  if (!navigator.bluetooth) { showToast('Use Chrome/Edge/Brave on Mac or Windows.'); return; }
   let step = '1/4 Scanning H10';
   try {
-    const mode = $('cfg-h10-filter').value;
-    const reqOpts = { optionalServices: [HR_SERVICE, DIS_SERVICE] };
+    const mode = $('cfg-h10-filter').value, reqOpts = { optionalServices: [HR_SERVICE, DIS_SERVICE] };
     if (mode === 'name') reqOpts.filters = [{ namePrefix: 'Polar H10' }];
     else if (mode === 'service') reqOpts.filters = [{ services: [HR_SERVICE] }];
     else reqOpts.acceptAllDevices = true;
-
     logGatt(`[H10] 1/4 Scanning (filter: ${mode})...`);
     const dev = await navigator.bluetooth.requestDevice(reqOpts);
-    state.h10.device = dev;
-    state.h10.polarId = extractPolarId(dev.name || '');
+    state.h10.device = dev; state.h10.polarId = extractPolarId(dev.name || '');
     dev.addEventListener('gattserverdisconnected', onH10Disconnected);
-
-    step = '2/4 Connecting GATT';
-    logGatt(`[H10] 2/4 Connecting to ${dev.name || dev.id}...`);
-    const server = await dev.gatt.connect();
-    state.h10.server = server;
-    await sleep(300);
-
+    step = '2/4 Connecting GATT'; logGatt(`[H10] 2/4 Connecting to ${dev.name || dev.id}...`);
+    const server = await dev.gatt.connect(); state.h10.server = server; await sleep(300);
     step = '3/4 Getting Heart Rate service';
-    let svc;
-    try { svc = await server.getPrimaryService(HR_SERVICE); }
-    catch (_) { svc = await server.getPrimaryService('heart_rate'); }
+    let svc; try { svc = await server.getPrimaryService(HR_SERVICE); } catch (_) { svc = await server.getPrimaryService('heart_rate'); }
     await sleep(220);
-
     step = '4/4 Subscribing HR/R-R';
-    let hrChar;
-    try { hrChar = await svc.getCharacteristic(HR_MEAS_CHAR); }
-    catch (_) { hrChar = await svc.getCharacteristic('heart_rate_measurement'); }
+    let hrChar; try { hrChar = await svc.getCharacteristic(HR_MEAS_CHAR); } catch (_) { hrChar = await svc.getCharacteristic('heart_rate_measurement'); }
     hrChar.addEventListener('characteristicvaluechanged', onH10Measurement);
     await hrChar.startNotifications();
-
-    state.h10.connected = true;
-    logGatt(`[H10] Connected! ID: ${state.h10.polarId || dev.name}`);
-    updateSensorUI();
-    showToast(`Polar H10 connected (ID: ${state.h10.polarId || dev.name})`);
+    state.h10.connected = true; logGatt(`[H10] Connected! ID: ${state.h10.polarId || dev.name}`);
+    updateSensorUI(); showToast(`Polar H10 connected (ID: ${state.h10.polarId || dev.name})`);
   } catch (err) {
-    const msg = formatErr(err);
-    logGatt(`[H10] Error at ${step}: ${msg}`);
-    if (!isCancelErr(err)) showToast(`Polar H10 (${step}): ${msg}`);
+    const msg = formatErr(err); logGatt(`[H10] Error at ${step}: ${msg}`); if (!isCancelErr(err)) showToast(`Polar H10 (${step}): ${msg}`);
   }
 }
-
-function onH10Disconnected() {
-  state.h10.connected = false;
-  state.h10.quality = 'off';
-  state.h10.contact = null;
-  updateSensorUI();
-  logGatt('[H10] Disconnected');
-}
-
+function onH10Disconnected() { state.h10.connected = false; state.h10.quality = 'off'; state.h10.contact = null; updateSensorUI(); logGatt('[H10] Disconnected'); }
 function onH10Measurement(ev) {
-  const dv = ev.target.value;
-  if (!dv || dv.byteLength < 2) return;
-  const now = Date.now();
-  state.h10.lastPacketMs = now;
-  const flags = dv.getUint8(0);
-  const hr16 = !!(flags & 0x01);
-  const contactSupported = !!(flags & 0x04);
-  const contactDetected = !!(flags & 0x02);
-  const energyPresent = !!(flags & 0x08);
-  const rrPresent = !!(flags & 0x10);
-
-  let idx = 1;
-  const hr = hr16 ? dv.getUint16(idx, true) : dv.getUint8(idx);
-  idx += hr16 ? 2 : 1;
-  if (energyPresent) idx += 2;
-
-  state.h10.hr = hr;
-  state.h10.contact = contactSupported ? contactDetected : true;
-
+  const dv = ev.target.value; if (!dv || dv.byteLength < 2) return;
+  const now = Date.now(); state.h10.lastPacketMs = now;
+  const flags = dv.getUint8(0), hr16 = !!(flags & 0x01), contactSupported = !!(flags & 0x04), contactDetected = !!(flags & 0x02), energyPresent = !!(flags & 0x08), rrPresent = !!(flags & 0x10);
+  let idx = 1; const hr = hr16 ? dv.getUint16(idx, true) : dv.getUint8(idx); idx += hr16 ? 2 : 1; if (energyPresent) idx += 2;
+  state.h10.hr = hr; state.h10.contact = contactSupported ? contactDetected : true;
   const rrs = [];
-  if (rrPresent) {
-    while (idx + 1 < dv.byteLength) {
-      const raw = dv.getUint16(idx, true);
-      idx += 2;
-      if (raw > 0) rrs.push(+((raw * 1000) / 1024).toFixed(2));
-    }
-  }
-
-  if (rrs.length === 0) {
+  if (rrPresent) { while (idx + 1 < dv.byteLength) { const raw = dv.getUint16(idx, true); idx += 2; if (raw > 0) rrs.push(+((raw * 1000) / 1024).toFixed(2)); } }
+  if (!rrs.length) {
     state.h10.quality = 'poor';
-    if (hr > 0) {
-      state.liveH10Hr.push({ seq: state.liveSeq.hr++, t: now, hr, good: false });
-      trimWindow(state.liveH10Hr, now - LIVE_BUFFER_MS);
-    }
-    updateLiveReadouts();
-    return;
+    if (hr > 0) { state.liveH10Hr.push({ seq: state.liveSeq.hr++, t: now, hr, good: false }); trimWindow(state.liveH10Hr, now - LIVE_BUFFER_MS); }
+    updateLiveReadouts(); return;
   }
-
-  let tCursor = now;
-  const stamped = new Array(rrs.length);
-  for (let i = rrs.length - 1; i >= 0; i--) {
-    stamped[i] = { rr: rrs[i], t: Math.round(tCursor) };
-    tCursor -= rrs[i];
-  }
-
+  let tCursor = now; const stamped = new Array(rrs.length);
+  for (let i = rrs.length - 1; i >= 0; i--) { stamped[i] = { rr: rrs[i], t: Math.round(tCursor) }; tCursor -= rrs[i]; }
   let packetGood = true;
   for (const item of stamped) {
-    const med = median(state.h10.recentRRs);
-    const hrFromRR = 60000 / item.rr;
-    const inRange = item.rr >= 250 && item.rr <= 2000;
-    const hrConsistent = Math.abs(hrFromRR - hr) <= 8;
-    const jumpOk = med ? Math.abs(item.rr - med) / med <= 0.22 : true;
-    const good = Boolean(state.h10.contact && inRange && hrConsistent && jumpOk);
+    const med = median(state.h10.recentRRs), inRange = item.rr >= 250 && item.rr <= 2000;
+    const good = Boolean(state.h10.contact && inRange && Math.abs(60000 / item.rr - hr) <= 8 && (med ? Math.abs(item.rr - med) / med <= 0.22 : true));
     if (!good) packetGood = false;
-
-    state.h10.lastRR = item.rr;
-    state.h10.quality = good ? 'good' : 'poor';
-    if (inRange) {
-      state.h10.recentRRs.push(item.rr);
-      if (state.h10.recentRRs.length > 9) state.h10.recentRRs.shift();
-    }
-
+    state.h10.lastRR = item.rr; state.h10.quality = good ? 'good' : 'poor';
+    if (inRange) { state.h10.recentRRs.push(item.rr); if (state.h10.recentRRs.length > 9) state.h10.recentRRs.shift(); }
     state.liveRR.push({ seq: state.liveSeq.rr++, t: item.t, rr: item.rr, good });
     if (isWithinRecWindow(item.t)) state.recRR.push({ t: item.t, ms: item.rr });
   }
-
-  if (hr > 0) {
-    state.liveH10Hr.push({ seq: state.liveSeq.hr++, t: now, hr, good: packetGood });
-    trimWindow(state.liveH10Hr, now - LIVE_BUFFER_MS);
-  }
-  trimWindow(state.liveRR, now - LIVE_BUFFER_MS);
-  updateLiveReadouts();
+  if (hr > 0) { state.liveH10Hr.push({ seq: state.liveSeq.hr++, t: now, hr, good: packetGood }); trimWindow(state.liveH10Hr, now - LIVE_BUFFER_MS); }
+  trimWindow(state.liveRR, now - LIVE_BUFFER_MS); updateLiveReadouts();
 }
 
 // ==================== DEMO SIMULATOR ====================
 function toggleSimulator(on) {
-  state.sim.timers.forEach(clearInterval);
-  state.sim.timers = [];
-  state.sim.active = on;
+  state.sim.timers.forEach(clearInterval); state.sim.timers = []; state.sim.active = on; state.sim.demoEvIdx = 0;
   if (!on) {
     if (!state.ox.device) { state.ox.connected = false; state.ox.quality = 'off'; state.ox.bda = ''; }
     if (!state.h10.device) { state.h10.connected = false; state.h10.quality = 'off'; state.h10.polarId = ''; }
-    if (!state.nirs.ws) { state.nirs.connected = false; state.nirs.quality = 'off'; state.nirs.streamName = ''; }
-    updateSensorUI();
-    return;
+    if (!state.nirs.ws) { state.nirs.connected = false; state.nirs.eventsConnected = false; state.nirs.eventsStreamName = ''; state.nirs.quality = 'off'; state.nirs.streamName = ''; }
+    updateSensorUI(); return;
   }
-  state.ox.connected = true;
-  state.ox.bda = '00:1C:05:DE:MO:01';
-  state.h10.connected = true;
-  state.h10.polarId = 'DEMO1234';
-  if (!state.nirs.ws) {
-    state.nirs.connected = true;
-    state.nirs.streamName = 'OxySoft (Demo)';
-    state.nirs.srate = 10;
-  }
-
+  state.ox.connected = true; state.ox.bda = '00:1C:05:DE:MO:01';
+  state.h10.connected = true; state.h10.polarId = 'DEMO1234';
+  if (!state.nirs.ws) { state.nirs.connected = true; state.nirs.streamName = 'OxySoft (Demo)'; state.nirs.srate = 10; state.nirs.eventsConnected = true; state.nirs.eventsStreamName = 'OxySoft Events (Demo)'; }
   let phase = 0, beatTick = 0, nirsTick = 0;
-
   state.sim.timers.push(setInterval(() => {
     if (!state.recording) return;
-    const now = Date.now();
-    const dt = 1000 / 75;
+    const now = Date.now(), dt = 1000 / 75;
     for (let i = 0; i < 25; i++) {
       phase += (2 * Math.PI * 1.05) / 75;
-      const v = Math.round(32000 + 6000 * Math.sin(phase) + 1800 * Math.sin(2 * phase - 0.6) + (Math.random() - 0.5) * 180);
       const st = Math.round(now - (24 - i) * dt);
-      if (isWithinRecWindow(st)) state.recPpg.push({ t: st, v });
+      if (isWithinRecWindow(st)) state.recPpg.push({ t: st, v: Math.round(32000 + 6000 * Math.sin(phase) + 1800 * Math.sin(2 * phase - 0.6) + (Math.random() - 0.5) * 180) });
     }
   }, 333));
-
   state.sim.timers.push(setInterval(() => {
-    const now = Date.now();
-    beatTick++;
-    const spo2 = Math.round(97 + Math.sin(beatTick / 8) * 1.5);
-    const hr = Math.round(64 + Math.sin(beatTick / 5) * 6);
+    const now = Date.now(); beatTick++;
+    const spo2 = Math.round(97 + Math.sin(beatTick / 8) * 1.5), hr = Math.round(64 + Math.sin(beatTick / 5) * 6);
     state.ox.spo2 = spo2; state.ox.hr = hr; state.ox.quality = 'good';
-    state.liveSpo2.push({ seq: state.liveSeq.spo2++, t: now, spo2, hr });
-    trimWindow(state.liveSpo2, now - LIVE_BUFFER_MS);
+    state.liveSpo2.push({ seq: state.liveSeq.spo2++, t: now, spo2, hr }); trimWindow(state.liveSpo2, now - LIVE_BUFFER_MS);
     if (isWithinRecWindow(now)) state.recSpo2.push({ t: now, spo2 });
-
-    const poor = (beatTick % 18 === 0);
-    const rrMs = poor ? 1320 : +(60000 / hr + (Math.random() - 0.5) * 24).toFixed(2);
-    state.h10.hr = hr; state.h10.lastRR = rrMs; state.h10.contact = !poor;
-    state.h10.quality = poor ? 'poor' : 'good';
-    state.h10.lastPacketMs = now;
-    state.liveRR.push({ seq: state.liveSeq.rr++, t: now, rr: rrMs, good: !poor });
-    state.liveH10Hr.push({ seq: state.liveSeq.hr++, t: now, hr, good: !poor });
-    trimWindow(state.liveRR, now - LIVE_BUFFER_MS);
-    trimWindow(state.liveH10Hr, now - LIVE_BUFFER_MS);
+    const poor = (beatTick % 18 === 0), rrMs = poor ? 1320 : +(60000 / hr + (Math.random() - 0.5) * 24).toFixed(2);
+    state.h10.hr = hr; state.h10.lastRR = rrMs; state.h10.contact = !poor; state.h10.quality = poor ? 'poor' : 'good'; state.h10.lastPacketMs = now;
+    state.liveRR.push({ seq: state.liveSeq.rr++, t: now, rr: rrMs, good: !poor }); state.liveH10Hr.push({ seq: state.liveSeq.hr++, t: now, hr, good: !poor });
+    trimWindow(state.liveRR, now - LIVE_BUFFER_MS); trimWindow(state.liveH10Hr, now - LIVE_BUFFER_MS);
     if (isWithinRecWindow(now)) state.recRR.push({ t: now, ms: rrMs });
-
     updateLiveReadouts();
   }, 1000));
-
   state.sim.timers.push(setInterval(() => {
     if (state.nirs.ws) return;
-    const now = Date.now();
-    nirsTick++;
-    const t = nirsTick / 10;
+    const now = Date.now(); nirsTick++; const t = nirsTick / 10;
     ingestNirsSample({
-      t: now,
-      tsi: +(70.5 + 3.2 * Math.sin(t / 11) + (Math.random() - 0.5) * 0.25).toFixed(2),
+      t: now, tsi: +(70.5 + 3.2 * Math.sin(t / 11) + (Math.random() - 0.5) * 0.25).toFixed(2),
       tsiFf: (nirsTick % 200 < 15) ? 98.4 : +(99.5 + (Math.random() - 0.5) * 0.2).toFixed(2),
-      tx1O2: +(1.8 + 1.5 * Math.sin(t / 7) + (Math.random() - 0.5) * 0.1).toFixed(2),
-      tx1Hh: +(-0.9 - 1.0 * Math.sin(t / 7) + (Math.random() - 0.5) * 0.1).toFixed(2),
-      tx2O2: +(3.2 + 2.4 * Math.sin(t / 7 - 0.3) + (Math.random() - 0.5) * 0.1).toFixed(2),
-      tx2Hh: +(-1.6 - 1.6 * Math.sin(t / 7 - 0.3) + (Math.random() - 0.5) * 0.1).toFixed(2),
-      tx3O2: +(4.8 + 3.4 * Math.sin(t / 7 - 0.6) + (Math.random() - 0.5) * 0.1).toFixed(2),
-      tx3Hh: +(-2.4 - 2.3 * Math.sin(t / 7 - 0.6) + (Math.random() - 0.5) * 0.1).toFixed(2)
+      tx1O2: +(1.8 + 1.5 * Math.sin(t / 7) + (Math.random() - 0.5) * 0.1).toFixed(2), tx1Hh: +(-0.9 - 1.0 * Math.sin(t / 7) + (Math.random() - 0.5) * 0.1).toFixed(2),
+      tx2O2: +(3.2 + 2.4 * Math.sin(t / 7 - 0.3) + (Math.random() - 0.5) * 0.1).toFixed(2), tx2Hh: +(-1.6 - 1.6 * Math.sin(t / 7 - 0.3) + (Math.random() - 0.5) * 0.1).toFixed(2),
+      tx3O2: +(4.8 + 3.4 * Math.sin(t / 7 - 0.6) + (Math.random() - 0.5) * 0.1).toFixed(2), tx3Hh: +(-2.4 - 2.3 * Math.sin(t / 7 - 0.6) + (Math.random() - 0.5) * 0.1).toFixed(2)
     });
     updateLiveReadouts();
   }, 100));
-
-  updateSensorUI();
-  showToast('Demo Simulator active (WristOx + H10 + PortaMon)');
+  updateSensorUI(); showToast('Demo Simulator active (WristOx + H10 + PortaMon)');
 }
+function trimWindow(arr, cutoffMs) { while (arr.length && arr[0].t < cutoffMs) arr.shift(); }
 
-function trimWindow(arr, cutoffMs) {
-  while (arr.length && arr[0].t < cutoffMs) arr.shift();
-}
-
-// ==================== UI UPDATES & CHARTS ====================
+// ==================== UI UPDATES & SMOOTH CHARTS ====================
 function updateSensorUI() {
-  const oxEnabled = $('chk-ox').checked;
-  const h10Enabled = $('chk-h10').checked;
-  const nirsEnabled = $('chk-nirs').checked;
-  const oxOn = state.ox.connected;
-  const h10On = state.h10.connected;
-  const nirsOn = state.nirs.connected;
-
-  $('ox-actions').style.display = oxEnabled ? 'flex' : 'none';
-  $('h10-actions').style.display = h10Enabled ? 'flex' : 'none';
-  $('nirs-actions').style.display = nirsEnabled ? 'block' : 'none';
-
-  // Location choosing blocks appear when connected
-  $('ox-loc-block').style.display = (oxEnabled && oxOn) ? 'block' : 'none';
-  $('nirs-loc-block').style.display = (nirsEnabled && nirsOn) ? 'block' : 'none';
+  const oxEn = $('chk-ox').checked, h10En = $('chk-h10').checked, nirsEn = $('chk-nirs').checked;
+  const oxOn = state.ox.connected, h10On = state.h10.connected, nirsOn = state.nirs.connected;
+  $('ox-actions').style.display = oxEn ? 'flex' : 'none';
+  $('h10-actions').style.display = h10En ? 'flex' : 'none';
+  $('nirs-actions').style.display = nirsEn ? 'block' : 'none';
+  $('ox-loc-block').style.display = (oxEn && oxOn) ? 'block' : 'none';
+  $('nirs-loc-block').style.display = (nirsEn && nirsOn) ? 'block' : 'none';
   syncLocationButtons();
 
-  $('card-ox').style.display = oxEnabled ? 'flex' : 'none';
-  $('card-h10').style.display = h10Enabled ? 'flex' : 'none';
-  $('col-left').style.display = (oxEnabled || h10Enabled) ? 'flex' : 'none';
-  $('col-right').style.display = nirsEnabled ? 'flex' : 'none';
-  $('reading-columns').classList.toggle('single-col', !nirsEnabled || (!oxEnabled && !h10Enabled));
+  $('card-ox').style.display = oxEn ? 'flex' : 'none';
+  $('card-h10').style.display = h10En ? 'flex' : 'none';
+  $('col-left').style.display = (oxEn || h10En) ? 'flex' : 'none';
+  $('col-right').style.display = nirsEn ? 'flex' : 'none';
+  $('reading-columns').classList.toggle('single-col', !nirsEn || (!oxEn && !h10En));
 
   $('hdr-ox-dot').className = 'dot' + (oxOn ? (state.sim.active && !state.ox.device ? ' sim' : ' ok') : '');
   $('hdr-h10-dot').className = 'dot' + (h10On ? (state.sim.active && !state.h10.device ? ' sim' : ' ok') : '');
   $('hdr-nirs-dot').className = 'dot' + (nirsOn ? (state.sim.active && !state.nirs.ws ? ' sim' : ' ok') : '');
 
-  const oxTag = state.ox.bda
-    ? `BDA: ${state.ox.bda}`
-    : (state.ox.serial ? `ID: ${state.ox.serial}` : (state.ox.device?.name || ''));
-  const h10Tag = state.h10.polarId
-    ? `ID: ${state.h10.polarId}`
-    : (state.h10.device?.name || '');
-  const nirsTag = state.nirs.streamName
-    ? `${state.nirs.streamName} (${state.nirs.srate} Hz)`
-    : 'Bridge connected';
+  const oxTag = state.ox.bda ? `BDA: ${state.ox.bda}` : (state.ox.serial ? `ID: ${state.ox.serial}` : (state.ox.device?.name || ''));
+  const h10Tag = state.h10.polarId ? `ID: ${state.h10.polarId}` : (state.h10.device?.name || '');
+  const nirsTag = state.nirs.streamName ? `${state.nirs.streamName} (${state.nirs.srate} Hz)` : 'Bridge connected';
+  const evTag = state.nirs.eventsConnected ? `Events: ${state.nirs.eventsStreamName || 'OxySoft Events'}` : 'Events: Waiting for OxySoft Events';
 
-  $('home-ox-status').textContent = oxOn ? `${oxTag} · ${state.ox.location}` : (oxEnabled ? 'Not connected' : 'Disabled');
-  $('home-h10-status').textContent = h10On ? h10Tag : (h10Enabled ? 'Not connected' : 'Disabled');
-  $('home-nirs-status').textContent = nirsOn ? `${nirsTag} · ${state.nirs.location}` : (nirsEnabled ? 'Not connected' : 'Disabled');
-
+  $('home-ox-status').textContent = oxOn ? `${oxTag} · ${state.ox.location}` : (oxEn ? 'Not connected' : 'Disabled');
+  $('home-h10-status').textContent = h10On ? h10Tag : (h10En ? 'Not connected' : 'Disabled');
+  $('home-nirs-status').textContent = nirsOn ? `${nirsTag} · ${state.nirs.location}${state.nirs.eventsConnected ? ' · Ev' : ''}` : (nirsEn ? 'Not connected' : 'Disabled');
   $('param-ox-status').textContent = oxOn ? `Connected (${state.ox.location})` : 'Disconnected';
   $('param-h10-status').textContent = h10On ? 'Connected' : 'Disconnected';
   $('param-nirs-status').textContent = nirsOn ? `Connected (${state.nirs.location})` : 'Disconnected';
-
   $('ox-bda-info').textContent = oxOn ? `Device: ${state.ox.device?.name || 'Demo'} · ${oxTag}` : '';
   $('h10-id-info').textContent = h10On ? `Device: ${state.h10.device?.name || 'Demo'} · ${h10Tag}` : '';
   $('nirs-stream-info').textContent = nirsOn ? `Stream: ${nirsTag}` : '';
-
+  $('nirs-events-info').textContent = nirsOn ? evTag : '';
+  $('nirs-events-info').style.color = state.nirs.eventsConnected ? 'var(--purple)' : 'var(--muted)';
+  $('btn-test-oxy-event').style.display = (state.sim.active && !state.nirs.ws) ? 'inline-block' : 'none';
   $('btn-connect-ox').textContent = oxOn && state.ox.device ? 'Disconnect' : 'Connect WristOx';
   $('btn-connect-h10').textContent = h10On && state.h10.device ? 'Disconnect' : 'Connect H10';
   $('btn-connect-nirs').textContent = state.nirs.ws ? 'Disconnect' : 'Connect LSL';
@@ -2168,893 +1400,429 @@ function updateSensorUI() {
 }
 
 function updateLiveReadouts() {
-  $('val-spo2').textContent = state.ox.spo2 ?? '--';
-  $('val-ox-hr').textContent = state.ox.hr ?? '--';
-  const oxBadge = $('ox-sig-badge');
-  const oxCard = $('card-ox');
-  oxCard.classList.remove('sig-good', 'sig-poor');
-  if (!state.ox.connected) {
-    oxBadge.textContent = 'Disconnected'; oxBadge.className = 'sig-badge off';
-  } else if (state.ox.quality === 'good') {
-    oxBadge.textContent = 'Strong'; oxBadge.className = 'sig-badge good';
-    oxCard.classList.add('sig-good');
-  } else {
-    oxBadge.textContent = 'Weak'; oxBadge.className = 'sig-badge poor';
-    oxCard.classList.add('sig-poor');
-  }
+  $('val-spo2').textContent = state.ox.spo2 ?? '--'; $('val-ox-hr').textContent = state.ox.hr ?? '--';
+  const oxBadge = $('ox-sig-badge'), oxCard = $('card-ox'); oxCard.classList.remove('sig-good', 'sig-poor');
+  if (!state.ox.connected) { oxBadge.textContent = 'Disconnected'; oxBadge.className = 'sig-badge off'; }
+  else if (state.ox.quality === 'good') { oxBadge.textContent = 'Strong'; oxBadge.className = 'sig-badge good'; oxCard.classList.add('sig-good'); }
+  else { oxBadge.textContent = 'Weak'; oxBadge.className = 'sig-badge poor'; oxCard.classList.add('sig-poor'); }
 
-  $('val-rr').textContent = state.h10.lastRR != null ? Math.round(state.h10.lastRR) : '--';
-  $('val-h10-hr').textContent = state.h10.hr ?? '--';
-  const h10Badge = $('h10-sig-badge');
-  const h10Card = $('card-h10');
-  const rrWrap = $('val-rr-wrap');
-  h10Card.classList.remove('sig-good', 'sig-poor');
-  if (!state.h10.connected) {
-    h10Badge.textContent = 'Disconnected'; h10Badge.className = 'sig-badge off';
-    rrWrap.style.color = 'var(--text)';
-  } else if (state.h10.quality === 'good') {
-    h10Badge.textContent = 'Strong'; h10Badge.className = 'sig-badge good';
-    h10Card.classList.add('sig-good');
-    rrWrap.style.color = 'var(--blue)';
-  } else {
-    h10Badge.textContent = 'Weak'; h10Badge.className = 'sig-badge poor';
-    h10Card.classList.add('sig-poor');
-    rrWrap.style.color = 'var(--orange)';
-  }
+  $('val-rr').textContent = state.h10.lastRR != null ? Math.round(state.h10.lastRR) : '--'; $('val-h10-hr').textContent = state.h10.hr ?? '--';
+  const h10Badge = $('h10-sig-badge'), h10Card = $('card-h10'), rrWrap = $('val-rr-wrap'); h10Card.classList.remove('sig-good', 'sig-poor');
+  if (!state.h10.connected) { h10Badge.textContent = 'Disconnected'; h10Badge.className = 'sig-badge off'; rrWrap.style.color = 'var(--text)'; }
+  else if (state.h10.quality === 'good') { h10Badge.textContent = 'Strong'; h10Badge.className = 'sig-badge good'; h10Card.classList.add('sig-good'); rrWrap.style.color = 'var(--blue)'; }
+  else { h10Badge.textContent = 'Weak'; h10Badge.className = 'sig-badge poor'; h10Card.classList.add('sig-poor'); rrWrap.style.color = 'var(--orange)'; }
 
-  $('val-tsi').textContent = fmtNum(state.nirs.tsi, 1);
-  $('val-tsiff').textContent = fmtNum(state.nirs.tsiFf, 1);
-  const ffWrap = $('val-tsiff-wrap');
-  if (state.nirs.tsiFf == null) ffWrap.style.color = 'var(--text)';
-  else ffWrap.style.color = state.nirs.tsiFf >= 99.0 ? 'var(--green)' : 'var(--orange)';
-
-  const nirsBadge = $('nirs-sig-badge');
-  const tsiCard = $('card-tsi');
-  const txCard = $('card-tx');
-  tsiCard.classList.remove('sig-good', 'sig-poor');
-  txCard.classList.remove('sig-good', 'sig-poor');
-  if (!state.nirs.connected) {
-    nirsBadge.textContent = 'Disconnected'; nirsBadge.className = 'sig-badge off';
-  } else if (state.nirs.quality === 'good') {
-    nirsBadge.textContent = 'Strong'; nirsBadge.className = 'sig-badge good';
-    tsiCard.classList.add('sig-good');
-    txCard.classList.add('sig-good');
-  } else {
-    nirsBadge.textContent = state.nirs.tsiFf != null && state.nirs.tsiFf < 99 ? 'Fit < 99%' : 'Waiting';
-    nirsBadge.className = 'sig-badge poor';
-    tsiCard.classList.add('sig-poor');
-    txCard.classList.add('sig-poor');
-  }
+  $('val-tsi').textContent = fmtNum(state.nirs.tsi, 1); $('val-tsiff').textContent = fmtNum(state.nirs.tsiFf, 1);
+  $('val-tsiff-wrap').style.color = state.nirs.tsiFf == null ? 'var(--text)' : (state.nirs.tsiFf >= 99.0 ? 'var(--green)' : 'var(--orange)');
+  const nirsBadge = $('nirs-sig-badge'), tsiCard = $('card-tsi'), txCard = $('card-tx');
+  tsiCard.classList.remove('sig-good', 'sig-poor'); txCard.classList.remove('sig-good', 'sig-poor');
+  if (!state.nirs.connected) { nirsBadge.textContent = 'Disconnected'; nirsBadge.className = 'sig-badge off'; }
+  else if (state.nirs.quality === 'good') { nirsBadge.textContent = 'Strong'; nirsBadge.className = 'sig-badge good'; tsiCard.classList.add('sig-good'); txCard.classList.add('sig-good'); }
+  else { nirsBadge.textContent = state.nirs.tsiFf != null && state.nirs.tsiFf < 99 ? 'Fit < 99%' : 'Waiting'; nirsBadge.className = 'sig-badge poor'; tsiCard.classList.add('sig-poor'); txCard.classList.add('sig-poor'); }
 
   const tx = state.txViewMode;
-  $('val-tx-o2').textContent = fmtNum(state.nirs[`tx${tx}O2`], 2);
-  $('val-tx-hh').textContent = fmtNum(state.nirs[`tx${tx}Hh`], 2);
+  $('val-tx-o2').textContent = fmtNum(state.nirs[`tx${tx}O2`], 2); $('val-tx-hh').textContent = fmtNum(state.nirs[`tx${tx}Hh`], 2);
 }
 
 function setH10TrendMode(mode) {
   state.h10TrendMode = mode === 'hr' ? 'hr' : 'rr';
-  const isRR = state.h10TrendMode === 'rr';
-  $('tab-h10-rr').classList.toggle('active', isRR);
-  $('tab-h10-hr').classList.toggle('active', !isRR);
+  $('tab-h10-rr').classList.toggle('active', state.h10TrendMode === 'rr');
+  $('tab-h10-hr').classList.toggle('active', state.h10TrendMode === 'hr');
   drawCharts();
 }
-function toggleH10TrendMode() {
-  setH10TrendMode(state.h10TrendMode === 'rr' ? 'hr' : 'rr');
-}
-
+function toggleH10TrendMode() { setH10TrendMode(state.h10TrendMode === 'rr' ? 'hr' : 'rr'); }
 function setTxViewMode(txNum) {
-  state.txViewMode = ((txNum - 1 + 3) % 3) + 1;
-  const n = state.txViewMode;
+  state.txViewMode = ((txNum - 1 + 3) % 3) + 1; const n = state.txViewMode;
   $('tx-card-title').textContent = `PortaMon · Tx${n}`;
-  $('lbl-tx-o2').textContent = `Tx${n} ΔO₂Hb`;
-  $('lbl-tx-hh').textContent = `Tx${n} ΔHHb`;
-  [1, 2, 3].forEach(i => {
-    $(`tab-tx${i}`).classList.toggle('active', i === n);
-  });
-  updateLiveReadouts();
-  drawCharts();
+  $('lbl-tx-o2').textContent = `Tx${n} ΔO₂Hb`; $('lbl-tx-hh').textContent = `Tx${n} ΔHHb`;
+  [1, 2, 3].forEach(i => $(`tab-tx${i}`).classList.toggle('active', i === n));
+  updateLiveReadouts(); drawCharts();
 }
-
 function attachHorizontalSwipe(el, onLeft, onRight) {
-  let sx = 0, sy = 0, tracking = false;
-  el.addEventListener('touchstart', (e) => {
-    if (!e.touches || e.touches.length !== 1) return;
-    sx = e.touches[0].clientX; sy = e.touches[0].clientY; tracking = true;
-  }, { passive: true });
-  el.addEventListener('touchmove', (e) => {
-    if (!tracking || !e.touches || e.touches.length !== 1) return;
-    const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
-    if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) e.preventDefault();
-  }, { passive: false });
-  el.addEventListener('touchend', (e) => {
-    if (!tracking) return;
-    tracking = false;
-    const t = e.changedTouches && e.changedTouches[0];
-    if (!t) return;
-    const dx = t.clientX - sx, dy = t.clientY - sy;
-    if (Math.abs(dx) >= 28 && Math.abs(dx) > Math.abs(dy)) {
-      if (dx < 0) onLeft(); else onRight();
-    }
-  }, { passive: true });
-
-  let mx = 0, mDown = false;
+  let sx = 0, sy = 0, tracking = false, mx = 0, mDown = false;
+  el.addEventListener('touchstart', (e) => { if (e.touches?.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; tracking = true; } }, { passive: true });
+  el.addEventListener('touchmove', (e) => { if (!tracking || e.touches?.length !== 1) return; const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy; if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) e.preventDefault(); }, { passive: false });
+  el.addEventListener('touchend', (e) => { if (!tracking) return; tracking = false; const t = e.changedTouches?.[0]; if (!t) return; const dx = t.clientX - sx, dy = t.clientY - sy; if (Math.abs(dx) >= 28 && Math.abs(dx) > Math.abs(dy)) { if (dx < 0) onLeft(); else onRight(); } }, { passive: true });
   el.addEventListener('mousedown', (e) => { mx = e.clientX; mDown = true; });
-  el.addEventListener('mouseup', (e) => {
-    if (!mDown) return;
-    mDown = false;
-    const dx = e.clientX - mx;
-    if (Math.abs(dx) >= 30) {
-      if (dx < 0) onLeft(); else onRight();
-    }
-  });
+  el.addEventListener('mouseup', (e) => { if (!mDown) return; mDown = false; const dx = e.clientX - mx; if (Math.abs(dx) >= 30) { if (dx < 0) onLeft(); else onRight(); } });
   el.addEventListener('mouseleave', () => { mDown = false; });
 }
-
 attachHorizontalSwipe($('h10-chart-wrap'), toggleH10TrendMode, toggleH10TrendMode);
-document.querySelectorAll('[data-h10-mode]').forEach(btn => {
-  btn.addEventListener('click', () => setH10TrendMode(btn.dataset.h10Mode));
-});
-
-attachHorizontalSwipe(
-  $('tx-chart-wrap'),
-  () => setTxViewMode(state.txViewMode + 1),
-  () => setTxViewMode(state.txViewMode - 1)
-);
-document.querySelectorAll('[data-tx]').forEach(btn => {
-  btn.addEventListener('click', () => setTxViewMode(parseInt(btn.dataset.tx, 10)));
-});
+document.querySelectorAll('[data-h10-mode]').forEach(btn => btn.addEventListener('click', () => setH10TrendMode(btn.dataset.h10Mode)));
+attachHorizontalSwipe($('tx-chart-wrap'), () => setTxViewMode(state.txViewMode + 1), () => setTxViewMode(state.txViewMode - 1));
+document.querySelectorAll('[data-tx]').forEach(btn => btn.addEventListener('click', () => setTxViewMode(parseInt(btn.dataset.tx, 10))));
 
 function prepCanvas(canvas) {
-  const dpr = window.devicePixelRatio || 1;
-  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1, rect = canvas.getBoundingClientRect();
   if (!rect.width || !rect.height) return null;
   if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
-    canvas.width = Math.round(rect.width * dpr);
-    canvas.height = Math.round(rect.height * dpr);
+    canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
   }
-  const ctx = canvas.getContext('2d');
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   return { ctx, w: rect.width, h: rect.height };
 }
-
 function drawYScale(ctx, w, h, minVal, maxVal, tickCount = 3, decimals = 0) {
-  const padL = 34;
-  const padR = 6;
-  const padT = 8;
-  const padB = 8;
-  const plotW = Math.max(10, w - padL - padR);
-  const plotH = Math.max(10, h - padT - padB);
-  const span = Math.max(0.001, maxVal - minVal);
-  const yForVal = (v) => padT + plotH - ((v - minVal) / span) * plotH;
-
-  ctx.save();
-  ctx.font = '9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'middle';
-
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(padL - 1, padT - 3);
-  ctx.lineTo(padL - 1, h - padB + 3);
-  ctx.stroke();
-
+  const padL = 34, padR = 6, padT = 8, padB = 8, plotW = Math.max(10, w - padL - padR), plotH = Math.max(10, h - padT - padB);
+  const span = Math.max(0.001, maxVal - minVal), yForVal = (v) => padT + plotH - ((v - minVal) / span) * plotH;
+  ctx.save(); ctx.font = '9.5px ui-monospace, SFMono-Regular, Menlo, monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(padL - 1, padT - 3); ctx.lineTo(padL - 1, h - padB + 3); ctx.stroke();
   const steps = Math.max(2, tickCount) - 1;
   for (let i = 0; i <= steps; i++) {
-    const val = minVal + (span * i) / steps;
-    const y = yForVal(val);
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.13)';
-    ctx.beginPath();
-    ctx.moveTo(padL, y);
-    ctx.lineTo(w - padR, y);
-    ctx.stroke();
-
-    ctx.fillStyle = '#8ea1bd';
-    const txt = decimals > 0 ? val.toFixed(decimals) : String(Math.round(val));
-    ctx.fillText(txt, padL - 4, y);
+    const val = minVal + (span * i) / steps, y = yForVal(val);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.13)'; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    ctx.fillStyle = '#8ea1bd'; ctx.fillText(decimals > 0 ? val.toFixed(decimals) : String(Math.round(val)), padL - 4, y);
   }
   ctx.restore();
-
   return { padL, padR, padT, padB, plotW, plotH, yForVal };
 }
-
-// Per-parameter minimal playout delay & gap threshold for smooth 60 fps interpolation
 function getStreamDisplayParams(stream, avgN) {
   const n = Math.max(1, avgN || 1);
-  if (stream === 'nirs') {
-    const srate = Math.max(1, state.nirs.srate || 10);
-    const periodMs = 1000 / srate;
-    const delayMs = Math.round((1.5 * n - 0.5) * periodMs + 250);
-    const maxGapMs = Math.max(2500, n * periodMs * 4);
-    return { delayMs, maxGapMs };
-  }
-  if (stream === 'spo2') {
-    const periodMs = 1000;
-    const delayMs = Math.round((1.5 * n - 0.5) * periodMs + 250);
-    const maxGapMs = Math.max(4500, n * periodMs * 3.5);
-    return { delayMs, maxGapMs };
-  }
-  if (stream === 'hr') {
-    const periodMs = 1000;
-    const delayMs = Math.round((1.5 * n - 0.5) * periodMs + 300);
-    const maxGapMs = Math.max(4500, n * periodMs * 3.5);
-    return { delayMs, maxGapMs };
-  }
-  const periodMs = 1100;
-  const delayMs = Math.round((1.5 * n - 0.5) * periodMs + 350);
-  const maxGapMs = Math.max(5000, n * periodMs * 3.5);
-  return { delayMs, maxGapMs };
+  if (stream === 'nirs') { const p = 1000 / Math.max(1, state.nirs.srate || 10); return { delayMs: Math.round((1.5 * n - 0.5) * p + 250), maxGapMs: Math.max(2500, n * p * 4) }; }
+  if (stream === 'spo2') return { delayMs: Math.round((1.5 * n - 0.5) * 1000 + 250), maxGapMs: Math.max(4500, n * 3500) };
+  if (stream === 'hr')   return { delayMs: Math.round((1.5 * n - 0.5) * 1000 + 300), maxGapMs: Math.max(4500, n * 3500) };
+  return { delayMs: Math.round((1.5 * n - 0.5) * 1100 + 350), maxGapMs: Math.max(5000, n * 3850) };
 }
-
-// Clips a chronologically sorted point array to [tA, tB] with exact linear interpolation at both edges
 function sliceAndInterpolate(pts, tA, tB, maxGapMs) {
   if (!pts.length || tB <= tA) return [];
-  const out = [];
-  let prev = null;
-
+  const out = []; let prev = null;
   for (let i = 0; i < pts.length; i++) {
     const cur = pts[i];
-    if (cur.t < tA) {
-      prev = cur;
-      continue;
-    }
+    if (cur.t < tA) { prev = cur; continue; }
     if (cur.t > tB) {
       if (prev && prev.t < tB && (cur.t - prev.t) <= maxGapMs) {
-        if (prev.t < tA) {
-          const fA = (tA - prev.t) / (cur.t - prev.t);
-          out.push({ t: tA, v: prev.v + fA * (cur.v - prev.v), good: cur.good, interp: true });
-        }
-        const fB = (tB - prev.t) / (cur.t - prev.t);
-        out.push({ t: tB, v: prev.v + fB * (cur.v - prev.v), good: cur.good, interp: true });
+        if (prev.t < tA) { const fA = (tA - prev.t) / (cur.t - prev.t); out.push({ t: tA, v: prev.v + fA * (cur.v - prev.v), good: cur.good, interp: true }); }
+        const fB = (tB - prev.t) / (cur.t - prev.t); out.push({ t: tB, v: prev.v + fB * (cur.v - prev.v), good: cur.good, interp: true });
       }
       break;
     }
-
     if (out.length === 0 && prev && prev.t < tA && cur.t > tA && (cur.t - prev.t) <= maxGapMs) {
-      const fA = (tA - prev.t) / (cur.t - prev.t);
-      out.push({ t: tA, v: prev.v + fA * (cur.v - prev.v), good: cur.good, interp: true });
+      const fA = (tA - prev.t) / (cur.t - prev.t); out.push({ t: tA, v: prev.v + fA * (cur.v - prev.v), good: cur.good, interp: true });
     }
-    out.push(cur);
-    prev = cur;
+    out.push(cur); prev = cur;
   }
-
   return out;
 }
-
-// Rolling window event lines (used for Polar H10 R-R graph)
 function drawEventLines(ctx, w, h, tStart, windowMs, layout) {
   if (!state.events.length) return;
-  ctx.save();
-  ctx.strokeStyle = 'rgba(251, 146, 60, 0.85)';
-  ctx.fillStyle = '#fb923c';
-  ctx.lineWidth = 1.4;
-  ctx.font = 'bold 10px -apple-system, sans-serif';
+  ctx.save(); ctx.lineWidth = 1.4; ctx.font = 'bold 10px -apple-system, sans-serif';
   for (const ev of state.events) {
     if (ev.t < tStart || ev.t > tStart + windowMs) continue;
-    const x = layout.padL + ((ev.t - tStart) / windowMs) * layout.plotW;
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, h);
-    ctx.stroke();
+    const x = layout.padL + ((ev.t - tStart) / windowMs) * layout.plotW, isOxy = ev.source === 'OxySoft';
+    ctx.strokeStyle = isOxy ? 'rgba(167, 139, 250, 0.9)' : 'rgba(251, 146, 60, 0.85)';
+    ctx.fillStyle = isOxy ? '#a78bfa' : '#fb923c';
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
     ctx.fillText(ev.letter, Math.min(w - layout.padR - 11, x + 3), 11);
   }
   ctx.restore();
 }
-
-// OxySoft sweep timing helper (uses displayNow = now - streamDelayMs)
 function makeSweepTiming(displayNow, winMs, maxGapMs) {
-  const origin = state.sweepOriginMs;
-  const elapsed = displayNow - origin;
-  const curSweepIdx = Math.floor(elapsed / winMs);
-  const curSweepStart = origin + curSweepIdx * winMs;
-  const prevSweepStart = curSweepStart - winMs;
-  const cursorPhase = elapsed - curSweepIdx * winMs;
-  const gapMs = winMs * SWEEP_GAP_FRAC;
-  const prevMinT = displayNow - winMs + gapMs;
-
-  const splitPoints = (pts) => ({
-    prev: sliceAndInterpolate(pts, prevMinT, curSweepStart, maxGapMs),
-    curr: sliceAndInterpolate(pts, curSweepStart, displayNow, maxGapMs)
-  });
-
+  const origin = state.sweepOriginMs, elapsed = displayNow - origin, curSweepIdx = Math.floor(elapsed / winMs);
+  const curSweepStart = origin + curSweepIdx * winMs, prevSweepStart = curSweepStart - winMs;
+  const cursorPhase = elapsed - curSweepIdx * winMs, gapMs = winMs * SWEEP_GAP_FRAC, prevMinT = displayNow - winMs + gapMs;
+  const splitPoints = (pts) => ({ prev: sliceAndInterpolate(pts, prevMinT, curSweepStart, maxGapMs), curr: sliceAndInterpolate(pts, curSweepStart, displayNow, maxGapMs) });
   return { now: displayNow, winMs, curSweepStart, prevSweepStart, cursorPhase, gapMs, prevMinT, maxGapMs, splitPoints };
 }
-
 function attachSweepLayout(timing, layout) {
-  const cursorX = layout.padL + (timing.cursorPhase / timing.winMs) * layout.plotW;
-  const xCurr = (t) => layout.padL + ((t - timing.curSweepStart) / timing.winMs) * layout.plotW;
-  const xPrev = (t) => layout.padL + ((t - timing.prevSweepStart) / timing.winMs) * layout.plotW;
-  return { ...timing, cursorX, xCurr, xPrev };
+  return {
+    ...timing,
+    cursorX: layout.padL + (timing.cursorPhase / timing.winMs) * layout.plotW,
+    xCurr: (t) => layout.padL + ((t - timing.curSweepStart) / timing.winMs) * layout.plotW,
+    xPrev: (t) => layout.padL + ((t - timing.prevSweepStart) / timing.winMs) * layout.plotW
+  };
 }
-
 function drawSweepCursor(ctx, h, layout, sweep) {
-  const gapPx = Math.max(4, SWEEP_GAP_FRAC * layout.plotW);
-  const rightBound = layout.padL + layout.plotW;
-
+  const gapPx = Math.max(4, SWEEP_GAP_FRAC * layout.plotW), bandEnd = Math.min(layout.padL + layout.plotW, sweep.cursorX + gapPx);
   ctx.save();
-  const bandEnd = Math.min(rightBound, sweep.cursorX + gapPx);
   if (bandEnd > sweep.cursorX) {
     const grad = ctx.createLinearGradient(sweep.cursorX, 0, bandEnd, 0);
-    grad.addColorStop(0, 'rgba(8, 13, 20, 0.92)');
-    grad.addColorStop(1, 'rgba(8, 13, 20, 0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(sweep.cursorX, 0, bandEnd - sweep.cursorX, h);
+    grad.addColorStop(0, 'rgba(8, 13, 20, 0.92)'); grad.addColorStop(1, 'rgba(8, 13, 20, 0)');
+    ctx.fillStyle = grad; ctx.fillRect(sweep.cursorX, 0, bandEnd - sweep.cursorX, h);
   }
-
-  ctx.strokeStyle = 'rgba(226, 232, 240, 0.85)';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(sweep.cursorX, 0);
-  ctx.lineTo(sweep.cursorX, h);
-  ctx.stroke();
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.85)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(sweep.cursorX, 0); ctx.lineTo(sweep.cursorX, h); ctx.stroke();
   ctx.restore();
 }
-
 function drawSweepEventLines(ctx, w, h, layout, sweep) {
   if (!state.events.length) return;
-  ctx.save();
-  ctx.lineWidth = 1.4;
-  ctx.font = 'bold 10px -apple-system, sans-serif';
+  ctx.save(); ctx.lineWidth = 1.4; ctx.font = 'bold 10px -apple-system, sans-serif';
   for (const ev of state.events) {
     if (ev.t > sweep.now || ev.t < sweep.now - sweep.winMs) continue;
-    const isCurrent = ev.t >= sweep.curSweepStart;
-    if (!isCurrent && ev.t < sweep.prevMinT) continue;
-    const x = isCurrent ? sweep.xCurr(ev.t) : sweep.xPrev(ev.t);
+    const isCurrent = ev.t >= sweep.curSweepStart; if (!isCurrent && ev.t < sweep.prevMinT) continue;
+    const x = isCurrent ? sweep.xCurr(ev.t) : sweep.xPrev(ev.t), isOxy = ev.source === 'OxySoft';
     ctx.globalAlpha = isCurrent ? 0.92 : 0.42;
-    ctx.strokeStyle = '#fb923c';
-    ctx.fillStyle = '#fb923c';
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, h);
-    ctx.stroke();
+    ctx.strokeStyle = isOxy ? '#a78bfa' : '#fb923c'; ctx.fillStyle = isOxy ? '#a78bfa' : '#fb923c';
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
     ctx.fillText(ev.letter, Math.min(w - layout.padR - 11, x + 3), 11);
   }
   ctx.restore();
 }
-
 function drawSweepPolyline(ctx, split, layout, sweep, color, minY, maxY) {
-  const { prev, curr } = split;
-
   const renderSeg = (seg, xFn, alpha, showTip) => {
     if (!seg.length) return;
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
+    ctx.save(); ctx.globalAlpha = alpha; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     if (seg.length > 1) {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 1.9;
-      ctx.beginPath();
+      ctx.strokeStyle = color; ctx.lineWidth = 1.9; ctx.beginPath();
       for (let i = 0; i < seg.length; i++) {
-        const p = seg[i];
-        const x = xFn(p.t);
-        const y = layout.yForVal(Math.max(minY, Math.min(maxY, p.v)));
-        if (i === 0 || (p.t - seg[i - 1].t) > sweep.maxGapMs) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+        const p = seg[i], x = xFn(p.t), y = layout.yForVal(Math.max(minY, Math.min(maxY, p.v)));
+        if (i === 0 || (p.t - seg[i - 1].t) > sweep.maxGapMs) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
       ctx.stroke();
     } else {
-      const p = seg[0];
-      const x = xFn(p.t);
-      const y = layout.yForVal(Math.max(minY, Math.min(maxY, p.v)));
-      ctx.fillStyle = color;
-      ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI * 2); ctx.fill();
+      const p = seg[0]; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(xFn(p.t), layout.yForVal(Math.max(minY, Math.min(maxY, p.v))), 2.5, 0, Math.PI * 2); ctx.fill();
     }
     if (showTip) {
       const tip = seg[seg.length - 1];
-      if (sweep.now - tip.t <= 180) {
-        const tx = xFn(tip.t);
-        const ty = layout.yForVal(Math.max(minY, Math.min(maxY, tip.v)));
-        ctx.fillStyle = color;
-        ctx.beginPath(); ctx.arc(tx, ty, 2.6, 0, Math.PI * 2); ctx.fill();
-      }
+      if (sweep.now - tip.t <= 180) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(xFn(tip.t), layout.yForVal(Math.max(minY, Math.min(maxY, tip.v))), 2.6, 0, Math.PI * 2); ctx.fill(); }
     }
     ctx.restore();
   };
-
-  renderSeg(prev, sweep.xPrev, 0.48, false);
-  renderSeg(curr, sweep.xCurr, 1.0, true);
+  renderSeg(split.prev, sweep.xPrev, 0.48, false); renderSeg(split.curr, sweep.xCurr, 1.0, true);
 }
 
 function drawCharts() {
-  const now = Date.now();
-  const trendMin = Math.max(1, Math.min(10, state.meta.trendMin || 1));
-  const avgN = trendMin;
-  const winMs = trendMin * 60000;
+  const now = Date.now(), trendMin = Math.max(1, Math.min(10, state.meta.trendMin || 1)), avgN = trendMin, winMs = trendMin * 60000;
 
-  // 1. SpO2 Sweep (Top-Left)
   const c2 = prepCanvas($('canvas-spo2'));
   if (c2) {
-    const { ctx, w, h } = c2;
-    ctx.clearRect(0, 0, w, h);
-    const { delayMs, maxGapMs } = getStreamDisplayParams('spo2', avgN);
-    const displayNow = now - delayMs;
+    const { ctx, w, h } = c2; ctx.clearRect(0, 0, w, h);
+    const { delayMs, maxGapMs } = getStreamDisplayParams('spo2', avgN), displayNow = now - delayMs;
     const pts = blockAverageForChart(state.liveSpo2, 'spo2', avgN, displayNow - winMs - maxGapMs);
-    const timing = makeSweepTiming(displayNow, winMs, maxGapMs);
-    const split = timing.splitPoints(pts);
-    const vis = [...split.prev, ...split.curr];
-
+    const timing = makeSweepTiming(displayNow, winMs, maxGapMs), split = timing.splitPoints(pts), vis = [...split.prev, ...split.curr];
     let minY = 85, maxY = 100;
-    if (vis.length > 0) {
-      const dataMin = Math.min(...vis.map(p => p.v));
-      minY = Math.min(90, Math.max(50, Math.floor((dataMin - 2) / 5) * 5));
-    }
-    const ticks = (maxY - minY) >= 15 ? 4 : 3;
-    const layout = drawYScale(ctx, w, h, minY, maxY, ticks);
-    const sweep = attachSweepLayout(timing, layout);
+    if (vis.length) minY = Math.min(90, Math.max(50, Math.floor((Math.min(...vis.map(p => p.v)) - 2) / 5) * 5));
+    const layout = drawYScale(ctx, w, h, minY, maxY, (maxY - minY) >= 15 ? 4 : 3), sweep = attachSweepLayout(timing, layout);
     drawSweepPolyline(ctx, split, layout, sweep, '#34d399', minY, maxY);
-    drawSweepEventLines(ctx, w, h, layout, sweep);
-    drawSweepCursor(ctx, h, layout, sweep);
+    drawSweepEventLines(ctx, w, h, layout, sweep); drawSweepCursor(ctx, h, layout, sweep);
   }
 
-  // 2. Polar H10 (Bottom-Left): R-R uses smooth rolling window; HR uses smooth sweep
   const c3 = prepCanvas($('canvas-rr'));
   if (c3) {
-    const { ctx, w, h } = c3;
-    ctx.clearRect(0, 0, w, h);
+    const { ctx, w, h } = c3; ctx.clearRect(0, 0, w, h);
     if (state.h10TrendMode === 'rr') {
-      const { delayMs, maxGapMs } = getStreamDisplayParams('rr', avgN);
-      const displayNow = now - delayMs;
-      const tStart = displayNow - winMs;
-      const rawPts = blockAverageForChart(state.liveRR, 'rr', avgN, tStart - maxGapMs);
-      const pts = sliceAndInterpolate(rawPts, tStart, displayNow, maxGapMs);
-
+      const { delayMs, maxGapMs } = getStreamDisplayParams('rr', avgN), displayNow = now - delayMs, tStart = displayNow - winMs;
+      const pts = sliceAndInterpolate(blockAverageForChart(state.liveRR, 'rr', avgN, tStart - maxGapMs), tStart, displayNow, maxGapMs);
       let minY = 600, maxY = 1200;
-      if (pts.length > 0) {
-        const rawMin = Math.min(...pts.map(p => p.v));
-        const rawMax = Math.max(...pts.map(p => p.v));
-        minY = Math.max(200, Math.floor((rawMin - 40) / 50) * 50);
-        maxY = Math.ceil((rawMax + 40) / 50) * 50;
-        if (maxY - minY < 200) {
-          const mid = Math.round(((minY + maxY) / 2) / 50) * 50;
-          minY = Math.max(200, mid - 100); maxY = mid + 100;
-        }
+      if (pts.length) {
+        minY = Math.max(200, Math.floor((Math.min(...pts.map(p => p.v)) - 40) / 50) * 50);
+        maxY = Math.ceil((Math.max(...pts.map(p => p.v)) + 40) / 50) * 50;
+        if (maxY - minY < 200) { const mid = Math.round(((minY + maxY) / 2) / 50) * 50; minY = Math.max(200, mid - 100); maxY = mid + 100; }
       }
       const layout = drawYScale(ctx, w, h, minY, maxY, 3);
-      if (pts.length > 0) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(layout.padL, 0, layout.plotW, h);
-        ctx.clip();
-
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.48)';
-        ctx.lineWidth = 1.4;
-        ctx.lineJoin = 'round';
-        ctx.beginPath();
+      if (pts.length) {
+        ctx.save(); ctx.beginPath(); ctx.rect(layout.padL, 0, layout.plotW, h); ctx.clip();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.48)'; ctx.lineWidth = 1.4; ctx.lineJoin = 'round'; ctx.beginPath();
         pts.forEach((p, i) => {
-          const x = layout.padL + ((p.t - tStart) / winMs) * layout.plotW;
-          const y = layout.yForVal(p.v);
-          if (i === 0 || (p.t - pts[i - 1].t) > maxGapMs) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
+          const x = layout.padL + ((p.t - tStart) / winMs) * layout.plotW, y = layout.yForVal(p.v);
+          if (i === 0 || (p.t - pts[i - 1].t) > maxGapMs) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         });
         ctx.stroke();
-
         for (const p of pts) {
           if (p.interp) continue;
-          const x = layout.padL + ((p.t - tStart) / winMs) * layout.plotW;
-          const y = layout.yForVal(p.v);
           ctx.fillStyle = p.good ? '#38bdf8' : '#fb923c';
-          ctx.beginPath();
-          ctx.arc(x, y, 2.5, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.beginPath(); ctx.arc(layout.padL + ((p.t - tStart) / winMs) * layout.plotW, layout.yForVal(p.v), 2.5, 0, Math.PI * 2); ctx.fill();
         }
         ctx.restore();
       }
       drawEventLines(ctx, w, h, tStart, winMs, layout);
     } else {
-      const { delayMs, maxGapMs } = getStreamDisplayParams('hr', avgN);
-      const displayNow = now - delayMs;
+      const { delayMs, maxGapMs } = getStreamDisplayParams('hr', avgN), displayNow = now - delayMs;
       const pts = blockAverageForChart(state.liveH10Hr, 'hr', avgN, displayNow - winMs - maxGapMs);
-      const timing = makeSweepTiming(displayNow, winMs, maxGapMs);
-      const split = timing.splitPoints(pts);
-      const vis = [...split.prev, ...split.curr];
-
+      const timing = makeSweepTiming(displayNow, winMs, maxGapMs), split = timing.splitPoints(pts), vis = [...split.prev, ...split.curr];
       let minY = 40, maxY = 120;
-      if (vis.length > 0) {
-        const rawMin = Math.min(...vis.map(p => p.v));
-        const rawMax = Math.max(...vis.map(p => p.v));
-        minY = Math.max(30, Math.floor((rawMin - 6) / 10) * 10);
-        maxY = Math.ceil((rawMax + 6) / 10) * 10;
-        if (maxY - minY < 30) {
-          const mid = Math.round(((minY + maxY) / 2) / 10) * 10;
-          minY = Math.max(30, mid - 20); maxY = mid + 20;
-        }
+      if (vis.length) {
+        minY = Math.max(30, Math.floor((Math.min(...vis.map(p => p.v)) - 6) / 10) * 10);
+        maxY = Math.ceil((Math.max(...vis.map(p => p.v)) + 6) / 10) * 10;
+        if (maxY - minY < 30) { const mid = Math.round(((minY + maxY) / 2) / 10) * 10; minY = Math.max(30, mid - 20); maxY = mid + 20; }
       }
-      const layout = drawYScale(ctx, w, h, minY, maxY, 3);
-      const sweep = attachSweepLayout(timing, layout);
-
+      const layout = drawYScale(ctx, w, h, minY, maxY, 3), sweep = attachSweepLayout(timing, layout);
       const renderHrSeg = (seg, xFn, alpha, showTip) => {
         if (!seg.length) return;
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.lineCap = 'round';
+        ctx.save(); ctx.globalAlpha = alpha; ctx.lineCap = 'round';
         if (seg.length > 1) {
           ctx.lineWidth = 1.9;
           for (let i = 1; i < seg.length; i++) {
-            const p0 = seg[i - 1], p1 = seg[i];
-            if ((p1.t - p0.t) > sweep.maxGapMs) continue;
+            const p0 = seg[i - 1], p1 = seg[i]; if ((p1.t - p0.t) > sweep.maxGapMs) continue;
             ctx.strokeStyle = p1.good ? '#38bdf8' : '#fb923c';
-            ctx.beginPath();
-            ctx.moveTo(xFn(p0.t), layout.yForVal(p0.v));
-            ctx.lineTo(xFn(p1.t), layout.yForVal(p1.v));
-            ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(xFn(p0.t), layout.yForVal(p0.v)); ctx.lineTo(xFn(p1.t), layout.yForVal(p1.v)); ctx.stroke();
           }
-        } else {
-          const p = seg[0];
-          ctx.fillStyle = p.good ? '#38bdf8' : '#fb923c';
-          ctx.beginPath();
-          ctx.arc(xFn(p.t), layout.yForVal(p.v), 2.5, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        } else { const p = seg[0]; ctx.fillStyle = p.good ? '#38bdf8' : '#fb923c'; ctx.beginPath(); ctx.arc(xFn(p.t), layout.yForVal(p.v), 2.5, 0, Math.PI * 2); ctx.fill(); }
         if (showTip) {
           const tip = seg[seg.length - 1];
-          if (sweep.now - tip.t <= 180) {
-            ctx.fillStyle = tip.good ? '#38bdf8' : '#fb923c';
-            ctx.beginPath();
-            ctx.arc(xFn(tip.t), layout.yForVal(tip.v), 2.6, 0, Math.PI * 2);
-            ctx.fill();
-          }
+          if (sweep.now - tip.t <= 180) { ctx.fillStyle = tip.good ? '#38bdf8' : '#fb923c'; ctx.beginPath(); ctx.arc(xFn(tip.t), layout.yForVal(tip.v), 2.6, 0, Math.PI * 2); ctx.fill(); }
         }
         ctx.restore();
       };
-
-      renderHrSeg(split.prev, sweep.xPrev, 0.48, false);
-      renderHrSeg(split.curr, sweep.xCurr, 1.0, true);
-      drawSweepEventLines(ctx, w, h, layout, sweep);
-      drawSweepCursor(ctx, h, layout, sweep);
+      renderHrSeg(split.prev, sweep.xPrev, 0.48, false); renderHrSeg(split.curr, sweep.xCurr, 1.0, true);
+      drawSweepEventLines(ctx, w, h, layout, sweep); drawSweepCursor(ctx, h, layout, sweep);
     }
   }
 
-  // 3. PortaMon TSI Sweep (Top-Right)
-  const nirsParams = getStreamDisplayParams('nirs', avgN);
-  const nirsDisplayNow = now - nirsParams.delayMs;
-  const nirsMinKeepT = nirsDisplayNow - winMs - nirsParams.maxGapMs;
-  const nirsTiming = makeSweepTiming(nirsDisplayNow, winMs, nirsParams.maxGapMs);
+  const nirsParams = getStreamDisplayParams('nirs', avgN), nirsDisplayNow = now - nirsParams.delayMs;
+  const nirsMinKeepT = nirsDisplayNow - winMs - nirsParams.maxGapMs, nirsTiming = makeSweepTiming(nirsDisplayNow, winMs, nirsParams.maxGapMs);
 
   const cTsi = prepCanvas($('canvas-tsi'));
   if (cTsi) {
-    const { ctx, w, h } = cTsi;
-    ctx.clearRect(0, 0, w, h);
-    const pts = blockAverageForChart(state.liveNirs, 'tsi', avgN, nirsMinKeepT);
-    const split = nirsTiming.splitPoints(pts);
-    const vis = [...split.prev, ...split.curr];
-
+    const { ctx, w, h } = cTsi; ctx.clearRect(0, 0, w, h);
+    const split = nirsTiming.splitPoints(blockAverageForChart(state.liveNirs, 'tsi', avgN, nirsMinKeepT)), vis = [...split.prev, ...split.curr];
     let minY = 40, maxY = 90;
-    if (vis.length > 0) {
-      const rawMin = Math.min(...vis.map(p => p.v));
-      const rawMax = Math.max(...vis.map(p => p.v));
-      minY = Math.max(0, Math.floor((rawMin - 3) / 5) * 5);
-      maxY = Math.min(100, Math.ceil((rawMax + 3) / 5) * 5);
-      if (maxY - minY < 15) {
-        const mid = Math.round(((minY + maxY) / 2) / 5) * 5;
-        minY = Math.max(0, mid - 10);
-        maxY = Math.min(100, mid + 10);
-      }
+    if (vis.length) {
+      minY = Math.max(0, Math.floor((Math.min(...vis.map(p => p.v)) - 3) / 5) * 5);
+      maxY = Math.min(100, Math.ceil((Math.max(...vis.map(p => p.v)) + 3) / 5) * 5);
+      if (maxY - minY < 15) { const mid = Math.round(((minY + maxY) / 2) / 5) * 5; minY = Math.max(0, mid - 10); maxY = Math.min(100, mid + 10); }
     }
-    const layout = drawYScale(ctx, w, h, minY, maxY, 4, 0);
-    const sweep = attachSweepLayout(nirsTiming, layout);
+    const layout = drawYScale(ctx, w, h, minY, maxY, 4, 0), sweep = attachSweepLayout(nirsTiming, layout);
     drawSweepPolyline(ctx, split, layout, sweep, '#a78bfa', minY, maxY);
-    drawSweepEventLines(ctx, w, h, layout, sweep);
-    drawSweepCursor(ctx, h, layout, sweep);
+    drawSweepEventLines(ctx, w, h, layout, sweep); drawSweepCursor(ctx, h, layout, sweep);
   }
 
-  // 4. PortaMon Tx1 / Tx2 / Tx3 O2Hb & HHb Sweep (Bottom-Right)
   const cTx = prepCanvas($('canvas-tx'));
   if (cTx) {
-    const { ctx, w, h } = cTx;
-    ctx.clearRect(0, 0, w, h);
+    const { ctx, w, h } = cTx; ctx.clearRect(0, 0, w, h);
     const tx = state.txViewMode;
-    const o2Pts = blockAverageForChart(state.liveNirs, `tx${tx}O2`, avgN, nirsMinKeepT);
-    const hhPts = blockAverageForChart(state.liveNirs, `tx${tx}Hh`, avgN, nirsMinKeepT);
-    const o2Split = nirsTiming.splitPoints(o2Pts);
-    const hhSplit = nirsTiming.splitPoints(hhPts);
-
-    const allVals = [
-      ...o2Split.prev.map(p => p.v), ...o2Split.curr.map(p => p.v),
-      ...hhSplit.prev.map(p => p.v), ...hhSplit.curr.map(p => p.v)
-    ];
+    const o2Split = nirsTiming.splitPoints(blockAverageForChart(state.liveNirs, `tx${tx}O2`, avgN, nirsMinKeepT));
+    const hhSplit = nirsTiming.splitPoints(blockAverageForChart(state.liveNirs, `tx${tx}Hh`, avgN, nirsMinKeepT));
+    const allVals = [...o2Split.prev, ...o2Split.curr, ...hhSplit.prev, ...hhSplit.curr].map(p => p.v);
     let minY = -10, maxY = 10;
-    if (allVals.length > 0) {
-      const rawMin = Math.min(...allVals);
-      const rawMax = Math.max(...allVals);
-      const pad = Math.max(1, (rawMax - rawMin) * 0.15);
-      minY = Math.floor((rawMin - pad) * 2) / 2;
-      maxY = Math.ceil((rawMax + pad) * 2) / 2;
-      if (maxY - minY < 4) {
-        const mid = (minY + maxY) / 2;
-        minY = mid - 2; maxY = mid + 2;
-      }
+    if (allVals.length) {
+      const rawMin = Math.min(...allVals), rawMax = Math.max(...allVals), pad = Math.max(1, (rawMax - rawMin) * 0.15);
+      minY = Math.floor((rawMin - pad) * 2) / 2; maxY = Math.ceil((rawMax + pad) * 2) / 2;
+      if (maxY - minY < 4) { const mid = (minY + maxY) / 2; minY = mid - 2; maxY = mid + 2; }
     }
-    const dec = (maxY - minY) < 10 ? 1 : 0;
-    const layout = drawYScale(ctx, w, h, minY, maxY, 3, dec);
-    const sweep = attachSweepLayout(nirsTiming, layout);
-
+    const layout = drawYScale(ctx, w, h, minY, maxY, 3, (maxY - minY) < 10 ? 1 : 0), sweep = attachSweepLayout(nirsTiming, layout);
     if (minY < 0 && maxY > 0) {
-      const y0 = layout.yForVal(0);
-      ctx.save();
-      ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(layout.padL, y0);
-      ctx.lineTo(w - layout.padR, y0);
-      ctx.stroke();
-      ctx.restore();
+      const y0 = layout.yForVal(0); ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(layout.padL, y0); ctx.lineTo(w - layout.padR, y0); ctx.stroke(); ctx.restore();
     }
-
     drawSweepPolyline(ctx, o2Split, layout, sweep, '#f87171', minY, maxY);
     drawSweepPolyline(ctx, hhSplit, layout, sweep, '#38bdf8', minY, maxY);
-    drawSweepEventLines(ctx, w, h, layout, sweep);
-    drawSweepCursor(ctx, h, layout, sweep);
+    drawSweepEventLines(ctx, w, h, layout, sweep); drawSweepCursor(ctx, h, layout, sweep);
   }
 }
 
-// Fast 100 ms tick for exact :00 start/stop triggers and dual chronometers
 function updateTimers() {
-  const now = Date.now();
-  $('live-wall-clock').textContent = fmtClockHMS(now);
-
+  const now = Date.now(); $('live-wall-clock').textContent = fmtClockHMS(now);
   if (state.arming) {
     const remMs = state.scheduledStartMs - now;
-    if (remMs <= 0) {
-      beginActualRecording();
-    } else {
-      const remSec = Math.ceil(remMs / 1000);
-      $('chrono-session').textContent = fmtDur(remSec);
-      $('chrono-session-sub').textContent = `Starts at ${fmtClockHMS(state.scheduledStartMs)}`;
-      return;
-    }
+    if (remMs <= 0) beginActualRecording();
+    else { $('chrono-session').textContent = fmtDur(Math.ceil(remMs / 1000)); $('chrono-session-sub').textContent = `Starts at ${fmtClockHMS(state.scheduledStartMs)}`; return; }
   }
-
   if (state.recording) {
-    const elapsedSec = Math.max(0, (now - state.recStartMs) / 1000);
-
     if (state.stopping) {
       const remMs = state.scheduledStopMs - now;
-      if (now >= state.scheduledStopMs + 350) {
-        finalizeRecording(state.scheduledStopMs);
-        return;
-      }
-      const remSec = Math.max(0, Math.ceil(remMs / 1000));
-      $('chrono-session').textContent = fmtDur(remSec);
+      if (now >= state.scheduledStopMs + 350) { finalizeRecording(state.scheduledStopMs); return; }
+      $('chrono-session').textContent = fmtDur(Math.max(0, Math.ceil(remMs / 1000)));
       $('chrono-session-sub').textContent = `Stops at ${fmtClockHMS(state.scheduledStopMs)}`;
     } else {
-      $('chrono-session').textContent = fmtDur(elapsedSec);
+      $('chrono-session').textContent = fmtDur(Math.max(0, (now - state.recStartMs) / 1000));
       $('chrono-session-sub').textContent = `Started ${fmtClockHMS(state.recStartMs)}`;
     }
-
     if (state.events.length > 0) {
-      const lastEv = state.events[state.events.length - 1];
-      const sinceSec = (now - lastEv.t) / 1000;
+      const lastEv = state.events[state.events.length - 1], sinceSec = (now - lastEv.t) / 1000;
       $('chrono-event').textContent = sinceSec < 0 ? fmtDur(Math.floor(sinceSec)) : fmtDur(sinceSec);
       $('chrono-event-sub').textContent = `${getEventTag(lastEv)} (${fmtDur(lastEv.elapsed)})`;
       $('chrono-event-box').classList.add('ev-active');
     } else {
-      $('chrono-event').textContent = '--:--';
-      $('chrono-event-sub').textContent = 'No event yet';
-      $('chrono-event-box').classList.remove('ev-active');
+      $('chrono-event').textContent = '--:--'; $('chrono-event-sub').textContent = 'No event yet'; $('chrono-event-box').classList.remove('ev-active');
     }
   }
 }
 setInterval(updateTimers, 100);
-
 setInterval(() => {
   const now = Date.now();
-  if (state.h10.connected && state.h10.lastPacketMs && now - state.h10.lastPacketMs > 3000) {
-    state.h10.quality = 'poor';
-    updateLiveReadouts();
-  }
-  if (state.nirs.connected && state.nirs.lastPacketMs && now - state.nirs.lastPacketMs > 3000) {
-    state.nirs.quality = 'poor';
-    updateLiveReadouts();
-  }
+  if (state.h10.connected && state.h10.lastPacketMs && now - state.h10.lastPacketMs > 3000) { state.h10.quality = 'poor'; updateLiveReadouts(); }
+  if (state.nirs.connected && state.nirs.lastPacketMs && now - state.nirs.lastPacketMs > 3000) { state.nirs.quality = 'poor'; updateLiveReadouts(); }
 }, 1000);
-
-function animLoop() {
-  if ($('view-reading').classList.contains('active')) drawCharts();
-  requestAnimationFrame(animLoop);
-}
+function animLoop() { if ($('view-reading').classList.contains('active')) drawCharts(); requestAnimationFrame(animLoop); }
 requestAnimationFrame(animLoop);
 
-// ==================== RECORDING (OPTIONAL :00 ALIGNMENT) & EVENTS ====================
+// ==================== RECORDING & EVENTS ====================
 function applyIdleButtonLabels() {
-  const align = Boolean(state.meta.align00);
+  const align = Boolean(state.meta.align00), hasCompleted = Boolean(state.lastCompletedSession);
   $('btn-rec-start').textContent = align ? 'Start (next :00)' : 'Start';
   $('btn-rec-stop').textContent = align ? 'Stop (next :00)' : 'Stop';
-
-  const hasCompleted = Boolean(state.lastCompletedSession);
   $('btn-rec-start').style.display = hasCompleted ? 'none' : '';
   $('btn-rec-next').style.display = hasCompleted ? '' : 'none';
-
-  if (!hasCompleted) {
-    $('chrono-session-sub').textContent = align ? 'Starts at next :00' : 'Starts immediately';
-  }
+  if (!hasCompleted) $('chrono-session-sub').textContent = align ? 'Starts at next :00' : 'Starts immediately';
 }
-
 function resetPreviewState() {
   state.lastCompletedSession = null;
-  $('rec-dot').className = 'rec-dot';
-  $('rec-label').textContent = 'LIVE PREVIEW';
-  $('chrono-session-lbl').textContent = 'Session Timer';
-  $('chrono-session-box').className = 'chrono-box';
-  $('chrono-session').textContent = '00:00';
-  $('chrono-event-box').className = 'chrono-box';
-  $('chrono-event').textContent = '--:--';
-  $('chrono-event-sub').textContent = 'No event yet';
-  $('events-chips').innerHTML = '';
-  $('events-count').textContent = '0';
-  $('events-panel').style.display = 'none';
-  $('controls-preview').style.display = 'grid';
-  $('controls-recording').style.display = 'none';
-  $('btn-add-event').disabled = false;
-  $('btn-params').disabled = false;
+  $('rec-dot').className = 'rec-dot'; $('rec-label').textContent = 'LIVE PREVIEW';
+  $('chrono-session-lbl').textContent = 'Session Timer'; $('chrono-session-box').className = 'chrono-box'; $('chrono-session').textContent = '00:00';
+  $('chrono-event-box').className = 'chrono-box'; $('chrono-event').textContent = '--:--'; $('chrono-event-sub').textContent = 'No event yet';
+  $('events-chips').innerHTML = ''; $('events-count').textContent = '0'; $('events-panel').style.display = 'none';
+  $('controls-preview').style.display = 'grid'; $('controls-recording').style.display = 'none';
+  $('btn-add-event').disabled = false; $('btn-params').disabled = false;
   applyIdleButtonLabels();
 }
-
-async function handleStartButton() {
-  state.lastCompletedSession = null;
-  if (state.meta.align00) {
-    await armRecordingAtNextMinute();
-  } else {
-    await startRecordingImmediately();
-  }
-}
-
+async function handleStartButton() { state.lastCompletedSession = null; if (state.meta.align00) await armRecordingAtNextMinute(); else await startRecordingImmediately(); }
 async function startRecordingImmediately() {
-  const now = Date.now();
-  state.scheduledStartMs = now;
-  state.arming = false;
-  state.stopping = false;
-  $('events-chips').innerHTML = '';
-  $('events-count').textContent = '0';
-  $('events-panel').style.display = 'none';
-  $('chrono-event').textContent = '--:--';
-  $('chrono-event-sub').textContent = 'No event yet';
-  $('chrono-event-box').className = 'chrono-box';
-  $('controls-preview').style.display = 'none';
-  $('controls-recording').style.display = 'grid';
-  $('btn-params').disabled = true;
+  state.scheduledStartMs = Date.now(); state.arming = false; state.stopping = false;
+  $('events-chips').innerHTML = ''; $('events-count').textContent = '0'; $('events-panel').style.display = 'none';
+  $('chrono-event').textContent = '--:--'; $('chrono-event-sub').textContent = 'No event yet'; $('chrono-event-box').className = 'chrono-box';
+  $('controls-preview').style.display = 'none'; $('controls-recording').style.display = 'grid'; $('btn-params').disabled = true;
   try { if ('wakeLock' in navigator) state.wakeLock = await navigator.wakeLock.request('screen'); } catch (_) {}
   beginActualRecording();
 }
-
 async function armRecordingAtNextMinute() {
-  const now = Date.now();
-  state.scheduledStartMs = nextMinuteBoundaryMs(now);
-  state.arming = true;
-  state.recording = false;
-  state.stopping = false;
-  state.recPpg = [];
-  state.recSpo2 = [];
-  state.recRR = [];
-  state.recNirs = [];
-  state.events = [];
-
-  $('events-chips').innerHTML = '';
-  $('events-count').textContent = '0';
-  $('events-panel').style.display = 'none';
-
-  $('rec-dot').className = 'rec-dot armed';
-  $('rec-label').textContent = `WAITING FOR ${fmtClockHMS(state.scheduledStartMs)}`;
-  $('chrono-session-lbl').textContent = 'Starts In';
-  $('chrono-session-box').className = 'chrono-box armed';
-  $('chrono-event').textContent = '--:--';
-  $('chrono-event-sub').textContent = 'No event yet';
-  $('chrono-event-box').className = 'chrono-box';
-
-  $('controls-preview').style.display = 'none';
-  $('controls-recording').style.display = 'grid';
-  $('btn-add-event').disabled = true;
-  $('btn-rec-stop').textContent = 'Cancel Start';
-  $('btn-params').disabled = true;
-
+  state.scheduledStartMs = nextMinuteBoundaryMs(Date.now()); state.arming = true; state.recording = false; state.stopping = false;
+  state.recPpg = []; state.recSpo2 = []; state.recRR = []; state.recNirs = []; state.events = [];
+  $('events-chips').innerHTML = ''; $('events-count').textContent = '0'; $('events-panel').style.display = 'none';
+  $('rec-dot').className = 'rec-dot armed'; $('rec-label').textContent = `WAITING FOR ${fmtClockHMS(state.scheduledStartMs)}`;
+  $('chrono-session-lbl').textContent = 'Starts In'; $('chrono-session-box').className = 'chrono-box armed';
+  $('chrono-event').textContent = '--:--'; $('chrono-event-sub').textContent = 'No event yet'; $('chrono-event-box').className = 'chrono-box';
+  $('controls-preview').style.display = 'none'; $('controls-recording').style.display = 'grid';
+  $('btn-add-event').disabled = true; $('btn-rec-stop').textContent = 'Cancel Start'; $('btn-params').disabled = true;
   try { if ('wakeLock' in navigator) state.wakeLock = await navigator.wakeLock.request('screen'); } catch (_) {}
-  updateTimers();
-  showToast(`Armed — starts at ${fmtClockHMS(state.scheduledStartMs)}`);
+  updateTimers(); showToast(`Armed — starts at ${fmtClockHMS(state.scheduledStartMs)}`);
 }
-
 function beginActualRecording() {
-  state.arming = false;
-  state.recording = true;
-  state.stopping = false;
-  state.recStartMs = state.scheduledStartMs;
-  state.sweepOriginMs = state.recStartMs;
-  state.recPpg = [];
-  state.recSpo2 = [];
-  state.recRR = [];
-  state.recNirs = [];
-  state.events = [];
-
-  $('rec-dot').className = 'rec-dot live';
-  $('rec-label').textContent = `REC · ${state.meta.prefix}`;
-  $('chrono-session-lbl').textContent = 'Session Chrono';
-  $('chrono-session-box').className = 'chrono-box live';
-  $('chrono-session').textContent = '00:00';
-  $('chrono-session-sub').textContent = `Started ${fmtClockHMS(state.recStartMs)}`;
-  $('btn-add-event').disabled = false;
-  $('btn-rec-stop').textContent = state.meta.align00 ? 'Stop (next :00)' : 'Stop';
+  state.arming = false; state.recording = true; state.stopping = false;
+  state.recStartMs = state.scheduledStartMs; state.sweepOriginMs = state.recStartMs;
+  state.recPpg = []; state.recSpo2 = []; state.recRR = []; state.recNirs = []; state.events = [];
+  $('rec-dot').className = 'rec-dot live'; $('rec-label').textContent = `REC · ${state.meta.prefix}`;
+  $('chrono-session-lbl').textContent = 'Session Chrono'; $('chrono-session-box').className = 'chrono-box live';
+  $('chrono-session').textContent = '00:00'; $('chrono-session-sub').textContent = `Started ${fmtClockHMS(state.recStartMs)}`;
+  $('btn-add-event').disabled = false; $('btn-rec-stop').textContent = state.meta.align00 ? 'Stop (next :00)' : 'Stop';
   showToast(`Recording started at ${fmtClockHMS(state.recStartMs)}`);
 }
-
 async function cancelArmedStart() {
-  state.arming = false;
-  state.recording = false;
-  state.stopping = false;
-  resetPreviewState();
+  state.arming = false; state.recording = false; state.stopping = false; resetPreviewState();
   try { if (state.wakeLock) { await state.wakeLock.release(); state.wakeLock = null; } } catch (_) {}
   showToast('Start cancelled');
 }
-
 function armStopAtNextMinute() {
-  const now = Date.now();
-  state.scheduledStopMs = nextMinuteBoundaryMs(now);
-  state.stopping = true;
-  $('rec-dot').className = 'rec-dot armed';
-  $('rec-label').textContent = `STOPPING AT ${fmtClockHMS(state.scheduledStopMs)}`;
-  $('chrono-session-lbl').textContent = 'Stopping In';
-  $('chrono-session-box').className = 'chrono-box armed';
-  $('btn-rec-stop').textContent = 'Cancel Stop';
-  updateTimers();
-  showToast(`Stopping at ${fmtClockHMS(state.scheduledStopMs)}`);
+  state.scheduledStopMs = nextMinuteBoundaryMs(Date.now()); state.stopping = true;
+  $('rec-dot').className = 'rec-dot armed'; $('rec-label').textContent = `STOPPING AT ${fmtClockHMS(state.scheduledStopMs)}`;
+  $('chrono-session-lbl').textContent = 'Stopping In'; $('chrono-session-box').className = 'chrono-box armed';
+  $('btn-rec-stop').textContent = 'Cancel Stop'; updateTimers(); showToast(`Stopping at ${fmtClockHMS(state.scheduledStopMs)}`);
 }
-
 function cancelArmedStop() {
-  state.stopping = false;
-  state.scheduledStopMs = 0;
-  $('rec-dot').className = 'rec-dot live';
-  $('rec-label').textContent = `REC · ${state.meta.prefix}`;
-  $('chrono-session-lbl').textContent = 'Session Chrono';
-  $('chrono-session-box').className = 'chrono-box live';
-  $('btn-rec-stop').textContent = state.meta.align00 ? 'Stop (next :00)' : 'Stop';
-  updateTimers();
-  showToast('Stop cancelled');
+  state.stopping = false; state.scheduledStopMs = 0;
+  $('rec-dot').className = 'rec-dot live'; $('rec-label').textContent = `REC · ${state.meta.prefix}`;
+  $('chrono-session-lbl').textContent = 'Session Chrono'; $('chrono-session-box').className = 'chrono-box live';
+  $('btn-rec-stop').textContent = state.meta.align00 ? 'Stop (next :00)' : 'Stop'; updateTimers(); showToast('Stop cancelled');
 }
-
-function updateEventRPreview() {
-  if (!state.pendingEvent) return;
-  const tag = formatEventForR(state.pendingEvent.letter, $('inp-event-name').value);
-  $('event-r-preview').textContent = `CSV value: ${tag}`;
-}
-
+function updateEventRPreview() { if (state.pendingEvent) $('event-r-preview').textContent = `CSV value: ${formatEventForR(state.pendingEvent.letter, $('inp-event-name').value)}`; }
 function openEventPopup() {
   if (!state.recording) return;
-  const tapMs = Date.now();
-  const rawElapsedSec = Math.max(0, Math.floor((tapMs - state.recStartMs) / 1000));
-  const useRound = Boolean(state.meta.round5s);
-  const targetSec = useRound ? roundSecToNearest5(rawElapsedSec) : rawElapsedSec;
+  const rawElapsedSec = Math.max(0, Math.floor((Date.now() - state.recStartMs) / 1000));
+  const useRound = Boolean(state.meta.round5s), targetSec = useRound ? roundSecToNearest5(rawElapsedSec) : rawElapsedSec;
   const letter = eventLetter(state.events.length);
   state.pendingEvent = { letter, rawElapsedSec, targetSec };
-
   $('event-modal-title').textContent = `Event ${letter}`;
-  $('event-captured-info').textContent = useRound
-    ? `Clicked at ${fmtDur(rawElapsedSec)} → Rounded to ${fmtDur(targetSec)} (${targetSec} s)`
-    : `Exact time at click: ${fmtDur(rawElapsedSec)} (${rawElapsedSec} s)`;
-  $('inp-event-name').value = '';
-  $('inp-event-time').value = fmtDur(targetSec);
-  updateEventRPreview();
-  openModal('modal-event');
-  setTimeout(() => $('inp-event-name').focus(), 120);
+  $('event-captured-info').textContent = useRound ? `Clicked at ${fmtDur(rawElapsedSec)} → Rounded to ${fmtDur(targetSec)} (${targetSec} s)` : `Exact time at click: ${fmtDur(rawElapsedSec)} (${rawElapsedSec} s)`;
+  $('inp-event-name').value = ''; $('inp-event-time').value = fmtDur(targetSec);
+  updateEventRPreview(); openModal('modal-event'); setTimeout(() => $('inp-event-name').focus(), 120);
 }
-
 function savePendingEvent() {
   if (!state.pendingEvent) return;
-  const p = state.pendingEvent;
-  const rawName = $('inp-event-name').value.trim();
-  const rTag = formatEventForR(p.letter, rawName);
-
-  const parsedSec = parseElapsedToSec($('inp-event-time').value);
+  const p = state.pendingEvent, rawName = $('inp-event-name').value.trim(), parsedSec = parseElapsedToSec($('inp-event-time').value);
   const finalElapsed = !isNaN(parsedSec) ? Math.max(0, parsedSec) : p.targetSec;
-  const finalMs = Math.round(state.recStartMs + finalElapsed * 1000);
-
-  const evObj = { letter: p.letter, name: rawName, rTag, t: finalMs, elapsed: finalElapsed };
-  state.events.push(evObj);
-  state.pendingEvent = null;
-  renderEventChips();
-  updateTimers();
-  closeModal('modal-event');
-  showToast(`Saved ${evObj.rTag} at ${fmtDur(evObj.elapsed)}`);
+  const evObj = { letter: p.letter, name: rawName, rTag: formatEventForR(p.letter, rawName), t: Math.round(state.recStartMs + finalElapsed * 1000), elapsed: finalElapsed, source: 'Manual' };
+  state.events.push(evObj); state.pendingEvent = null;
+  renderEventChips(); updateTimers(); closeModal('modal-event'); showToast(`Saved ${evObj.rTag} at ${fmtDur(evObj.elapsed)}`);
 }
-
 $('inp-event-name').addEventListener('input', updateEventRPreview);
 $('btn-save-event').addEventListener('click', savePendingEvent);
 $('inp-event-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') savePendingEvent(); });
@@ -3063,167 +1831,75 @@ $('inp-event-time').addEventListener('keydown', (e) => { if (e.key === 'Enter') 
 function renderEventChips() {
   $('events-count').textContent = `Ev:${state.events.length}`;
   $('events-panel').style.display = state.events.length ? 'flex' : 'none';
-  $('events-chips').innerHTML = state.events.map(e =>
-    `<span class="event-chip"><strong>${getEventTag(e)}</strong> <span class="mono small">${fmtDur(e.elapsed)}</span></span>`
-  ).join('');
-  const scroller = $('events-chips');
-  scroller.scrollLeft = scroller.scrollWidth;
+  $('events-chips').innerHTML = state.events.map(e => {
+    const isOxy = e.source === 'OxySoft';
+    const dot = isOxy ? '<span class="legend-dot" style="background:var(--purple);" title="OxySoft LSL"></span>' : '';
+    return `<span class="event-chip${isOxy ? ' oxy' : ''}">${dot}<strong>${getEventTag(e)}</strong> <span class="mono small">${fmtDur(e.elapsed)}</span></span>`;
+  }).join('');
+  $('events-chips').scrollLeft = $('events-chips').scrollWidth;
 }
-
 async function handleStopButton() {
   if (state.arming) { await cancelArmedStart(); return; }
   if (state.stopping) { cancelArmedStop(); return; }
-  if (state.recording) {
-    if (state.meta.align00) {
-      armStopAtNextMinute();
-    } else {
-      await finalizeRecording(Date.now());
-    }
-  }
+  if (state.recording) { if (state.meta.align00) armStopAtNextMinute(); else await finalizeRecording(Date.now()); }
 }
-
 async function finalizeRecording(stopMs) {
-  state.recording = false;
-  state.stopping = false;
-  const endMs = stopMs || Date.now();
-  const durationSec = +((endMs - state.recStartMs) / 1000).toFixed(2);
-
+  state.recording = false; state.stopping = false;
+  const endMs = stopMs || Date.now(), durationSec = +((endMs - state.recStartMs) / 1000).toFixed(2);
   try { if (state.wakeLock) { await state.wakeLock.release(); state.wakeLock = null; } } catch (_) {}
-
-  const ppg = state.recPpg.filter(r => r.t >= state.recStartMs && r.t < endMs);
-  const spo2 = state.recSpo2.filter(r => r.t >= state.recStartMs && r.t < endMs);
-  const rr = state.recRR.filter(r => r.t >= state.recStartMs && r.t < endMs);
-  const nirs = state.recNirs.filter(r => r.t >= state.recStartMs && r.t < endMs);
-
   const session = {
-    id: `${state.meta.prefix}_${state.recStartMs}`,
-    meta: { ...state.meta },
-    startMs: state.recStartMs,
-    endMs,
-    durationSec,
+    id: `${state.meta.prefix}_${state.recStartMs}`, meta: { ...state.meta }, startMs: state.recStartMs, endMs, durationSec,
     devices: {
-      ox: {
-        brand: 'Nonin',
-        model: 'WristOx2 3150',
-        connected: state.ox.connected,
-        demo: Boolean(state.sim.active && !state.ox.device),
-        bda: state.ox.bda || '',
-        serial: state.ox.serial || '',
-        name: state.ox.device?.name || (state.sim.active ? 'Demo' : ''),
-        location: state.ox.location,
-        ppgHz: 75,
-        spo2Hz: 1
-      },
-      h10: {
-        brand: 'Polar',
-        model: 'H10',
-        connected: state.h10.connected,
-        demo: Boolean(state.sim.active && !state.h10.device),
-        id: state.h10.polarId || '',
-        name: state.h10.device?.name || (state.sim.active ? 'Demo' : '')
-      },
-      nirs: {
-        brand: 'Artinis',
-        model: 'PortaMon',
-        connected: state.nirs.connected,
-        demo: Boolean(state.sim.active && !state.nirs.ws),
-        streamName: state.nirs.streamName || '',
-        srate: state.nirs.srate || 10,
-        location: state.nirs.location,
-        optode: getNirsOptodeConfig()
-      }
+      ox: { brand: 'Nonin', model: 'WristOx2 3150', connected: state.ox.connected, demo: Boolean(state.sim.active && !state.ox.device), bda: state.ox.bda || '', serial: state.ox.serial || '', name: state.ox.device?.name || (state.sim.active ? 'Demo' : ''), location: state.ox.location, ppgHz: 75, spo2Hz: 1 },
+      h10: { brand: 'Polar', model: 'H10', connected: state.h10.connected, demo: Boolean(state.sim.active && !state.h10.device), id: state.h10.polarId || '', name: state.h10.device?.name || (state.sim.active ? 'Demo' : '') },
+      nirs: { brand: 'Artinis', model: 'PortaMon', connected: state.nirs.connected, demo: Boolean(state.sim.active && !state.nirs.ws), streamName: state.nirs.streamName || '', eventsConnected: state.nirs.eventsConnected, eventsStreamName: state.nirs.eventsStreamName || '', srate: state.nirs.srate || 10, location: state.nirs.location, optode: getNirsOptodeConfig() }
     },
-    ppg,
-    spo2,
-    rr,
-    nirs,
+    ppg: state.recPpg.filter(r => r.t >= state.recStartMs && r.t < endMs),
+    spo2: state.recSpo2.filter(r => r.t >= state.recStartMs && r.t < endMs),
+    rr: state.recRR.filter(r => r.t >= state.recStartMs && r.t < endMs),
+    nirs: state.recNirs.filter(r => r.t >= state.recStartMs && r.t < endMs),
     events: state.events
   };
-
   state.lastCompletedSession = session;
-
-  $('rec-dot').className = 'rec-dot done';
-  $('rec-label').textContent = `STOPPED · ${state.meta.prefix}`;
-  $('chrono-session-lbl').textContent = 'Recorded';
-  $('chrono-session-box').className = 'chrono-box done';
-  $('chrono-session').textContent = fmtDur(durationSec);
-  $('chrono-session-sub').textContent = `Stopped ${fmtClockHMS(endMs)} · Click Next`;
-  $('chrono-event-box').className = 'chrono-box';
-  $('controls-preview').style.display = 'grid';
-  $('controls-recording').style.display = 'none';
-  $('btn-params').disabled = false;
-  applyIdleButtonLabels();
-
-  try {
-    await saveSessionDB(session);
-    await refreshLogBadge();
-  } catch (e) {
-    showToast('IndexedDB backup warning: ' + formatErr(e));
-  }
+  $('rec-dot').className = 'rec-dot done'; $('rec-label').textContent = `STOPPED · ${state.meta.prefix}`;
+  $('chrono-session-lbl').textContent = 'Recorded'; $('chrono-session-box').className = 'chrono-box done';
+  $('chrono-session').textContent = fmtDur(durationSec); $('chrono-session-sub').textContent = `Stopped ${fmtClockHMS(endMs)} · Click Next`;
+  $('chrono-event-box').className = 'chrono-box'; $('controls-preview').style.display = 'grid'; $('controls-recording').style.display = 'none';
+  $('btn-params').disabled = false; applyIdleButtonLabels();
+  try { await saveSessionDB(session); await refreshLogBadge(); } catch (e) { showToast('IndexedDB backup warning: ' + formatErr(e)); }
   openSaveModal(session);
 }
 
-// ==================== CSV BUILDERS (DATA + SUMMARY REPORT) ====================
+// ==================== CSV BUILDERS & EXPORT ====================
 function mapEventsToNearest(rows, events, maxDiffMs) {
-  const map = new Map();
-  const unmapped = [];
+  const map = new Map(), unmapped = [];
   if (!events.length) return { map, unmapped };
   if (!rows.length) return { map, unmapped: [...events] };
   for (const ev of events) {
     let bestIdx = -1, bestDiff = Infinity;
-    for (let i = 0; i < rows.length; i++) {
-      const diff = Math.abs(rows[i].t - ev.t);
-      if (diff < bestDiff) { bestDiff = diff; bestIdx = i; }
-    }
+    for (let i = 0; i < rows.length; i++) { const diff = Math.abs(rows[i].t - ev.t); if (diff < bestDiff) { bestDiff = diff; bestIdx = i; } }
     const tag = getEventTag(ev);
-    if (bestIdx >= 0 && bestDiff <= maxDiffMs) {
-      map.set(bestIdx, map.has(bestIdx) ? `${map.get(bestIdx)};${tag}` : tag);
-    } else {
-      unmapped.push(ev);
-    }
+    if (bestIdx >= 0 && bestDiff <= maxDiffMs) map.set(bestIdx, map.has(bestIdx) ? `${map.get(bestIdx)};${tag}` : tag);
+    else unmapped.push(ev);
   }
   return { map, unmapped };
 }
 
 function buildSummaryCSV(sess, exportSel, filenames) {
-  const p = getSessionPrefixLower(sess);
-  const exportName = `${p}_data`;
-  const nowMs = Date.now();
-  const h10Count = (sess.rr || []).filter(r => !r.src || r.src === 'H10' || r.src === 'Polar_H10').length;
-  const nirsRows = sess.nirs || [];
-
+  const p = getSessionPrefixLower(sess), exportName = `${p}_data`, nowMs = Date.now();
+  const h10Count = (sess.rr || []).filter(r => !r.src || r.src === 'H10' || r.src === 'Polar_H10').length, nirsRows = sess.nirs || [];
   const dev = sess.devices || {};
-  const ox = dev.ox || {
-    brand: 'Nonin', model: 'WristOx2 3150', connected: (sess.spo2 || []).length > 0,
-    bda: state.ox.bda || '', serial: state.ox.serial || '', location: state.ox.location,
-    ppgHz: 75, spo2Hz: 1
-  };
-  const h10 = dev.h10 || {
-    brand: 'Polar', model: 'H10', connected: h10Count > 0,
-    id: state.h10.polarId || ''
-  };
-  const nirs = dev.nirs || {
-    brand: 'Artinis', model: 'PortaMon', connected: nirsRows.length > 0,
-    srate: state.nirs.srate || 10, location: state.nirs.location,
-    optode: getNirsOptodeConfig()
-  };
+  const ox = dev.ox || { brand: 'Nonin', model: 'WristOx2 3150', connected: (sess.spo2 || []).length > 0, bda: state.ox.bda || '', serial: state.ox.serial || '', location: state.ox.location, ppgHz: 75, spo2Hz: 1 };
+  const h10 = dev.h10 || { brand: 'Polar', model: 'H10', connected: h10Count > 0, id: state.h10.polarId || '' };
+  const nirs = dev.nirs || { brand: 'Artinis', model: 'PortaMon', connected: nirsRows.length > 0, srate: state.nirs.srate || 10, location: state.nirs.location, optode: getNirsOptodeConfig() };
   const opt = nirs.optode || getNirsOptodeConfig();
-  const wls = (Array.isArray(opt.wavelengths) && opt.wavelengths.length === 6)
-    ? opt.wavelengths
-    : DEFAULT_NIRS_OPTODE.wavelengths;
-
-  const nirsSampleRate = nirs.srate || 10;
-  const nirsSamples = nirsRows.length;
-  const nirsDurSec = nirsSamples > 0 && nirsSampleRate > 0
-    ? (nirsSamples / nirsSampleRate).toFixed(1)
-    : Number(sess.durationSec || 0).toFixed(1);
-
-  const row = (c1 = '', c2 = '', c3 = '', c4 = '') =>
-    [c1, c2, c3, c4].map(csvCell).join(',');
+  const wls = (Array.isArray(opt.wavelengths) && opt.wavelengths.length === 6) ? opt.wavelengths : DEFAULT_NIRS_OPTODE.wavelengths;
+  const nirsSampleRate = nirs.srate || 10, nirsSamples = nirsRows.length;
+  const nirsDurSec = nirsSamples > 0 && nirsSampleRate > 0 ? (nirsSamples / nirsSampleRate).toFixed(1) : Number(sess.durationSec || 0).toFixed(1);
+  const row = (c1 = '', c2 = '', c3 = '', c4 = '') => [c1, c2, c3, c4].map(csvCell).join(',');
 
   const lines = [
     row('Section', 'Field', 'Value', 'Unit'),
-    // 1. Export & Session Summary
     row('Export Summary', 'Export Name', exportName, ''),
     row('Export Summary', 'Export Date & Time', fmtDateTimeISO(nowMs), ''),
     row('Export Summary', 'Session Start Date & Time', fmtDateTimeISO(sess.startMs), ''),
@@ -3236,7 +1912,6 @@ function buildSummaryCSV(sess, exportSel, filenames) {
     row('Export Summary', 'Round event time to 5s', sess.meta?.round5s ? 'Yes' : 'No', ''),
     row('Export Summary', 'Events Count', (sess.events || []).length, ''),
     row(),
-    // 2. Exported Files
     row('Exported Files', 'Name', 'Status', ''),
     row('Exported Files', `${exportName}.zip`, 'exported', ''),
     row('Exported Files', filenames.summary, exportSel.summary ? 'exported' : 'not_exported', ''),
@@ -3245,7 +1920,6 @@ function buildSummaryCSV(sess, exportSel, filenames) {
     row('Exported Files', filenames.rr, exportSel.rr ? 'exported' : 'not_exported', ''),
     row('Exported Files', filenames.nirs, exportSel.nirs ? 'exported' : 'not_exported', ''),
     row(),
-    // 3. WristOx Summary
     row('WristOx Summary', 'Brand', ox.brand || 'Nonin', ''),
     row('WristOx Summary', 'Model', ox.model || 'WristOx2 3150', ''),
     row('WristOx Summary', 'Status', ox.connected ? (ox.demo ? 'Connected (Demo)' : 'Connected') : 'Not connected', ''),
@@ -3257,17 +1931,16 @@ function buildSummaryCSV(sess, exportSel, filenames) {
     row('WristOx Summary', 'PPG Total Samples', (sess.ppg || []).length, ''),
     row('WristOx Summary', 'SpO2 Total Samples', (sess.spo2 || []).length, ''),
     row(),
-    // 4. Polar H10 Summary
     row('Polar H10 Summary', 'Brand', h10.brand || 'Polar', ''),
     row('Polar H10 Summary', 'Model', h10.model || 'H10', ''),
     row('Polar H10 Summary', 'Status', h10.connected ? (h10.demo ? 'Connected (Demo)' : 'Connected') : 'Not connected', ''),
     row('Polar H10 Summary', 'ID', h10.id || 'N/A', ''),
     row('Polar H10 Summary', 'R-R Total Samples', h10Count, ''),
     row(),
-    // 5. Artinis PortaMon (OxySoft-style Report)
     row('NIRS Summary', 'Brand', nirs.brand || 'Artinis', ''),
     row('NIRS Summary', 'Model', nirs.model || 'PortaMon', ''),
     row('NIRS Summary', 'Status', nirs.connected ? (nirs.demo ? 'Connected (Demo)' : 'Connected') : 'Not connected', ''),
+    row('NIRS Summary', 'Events Stream', nirs.eventsConnected ? (nirs.eventsStreamName || 'OxySoft Events') : 'Not connected', ''),
     row('NIRS Summary', 'Location', nirs.location || 'N/A', ''),
     row('NIRS Summary', 'Start of measurement', fmtClockHMSDec(sess.startMs), ''),
     row('NIRS Summary', 'Data file sample rate', nirsSampleRate, 'Hz'),
@@ -3289,82 +1962,39 @@ function buildSummaryCSV(sess, exportSel, filenames) {
     row('NIRS Summary', 'Device', 'Tx', 'Wavelength'),
     ...wls.map((wl, i) => row('NIRS Summary', '1', String(i + 1), `${wl} nm`))
   ];
-
   if ((sess.events || []).length > 0) {
-    lines.push(row());
-    lines.push(row('Events', 'Tag', 'Elapsed (s)', 'Clock Time'));
-    for (const ev of sess.events) {
-      lines.push(row('Events', getEventTag(ev), ev.elapsed, fmtClockHMS(ev.t)));
-    }
+    lines.push(row(), row('Events', 'Tag', 'Elapsed (s)', 'Clock Time'));
+    for (const ev of sess.events) lines.push(row('Events', getEventTag(ev), ev.elapsed, `${fmtClockHMS(ev.t)} (${ev.source || 'Manual'})`));
   }
-
   return lines.join('\n') + '\n';
 }
 
 function buildCSVs(sess, exportSel, filenames) {
-  const ppgHz = sess.devices?.ox?.ppgHz || 75;
-  const spo2Hz = sess.devices?.ox?.spo2Hz || 1;
-  const nirsHz = sess.devices?.nirs?.srate || 10;
+  const ppgHz = sess.devices?.ox?.ppgHz || 75, spo2Hz = sess.devices?.ox?.spo2Hz || 1, nirsHz = sess.devices?.nirs?.srate || 10;
 
-  // PPG (fixed 75 Hz time_s: 0, 0.0133, 0.0267, ...)
-  const ppgMap = mapEventsToNearest(sess.ppg || [], sess.events, 3000);
-  const ppgLines = ['time_s,ppg_raw,event'];
-  (sess.ppg || []).forEach((r, i) => {
-    const tSec = fmtTimeSec(i / ppgHz, 4);
-    const val = (r.v !== undefined ? r.v : r.ir);
-    ppgLines.push(`${csvCell(tSec)},${csvCell(val)},${csvCell(ppgMap.map.get(i) || '')}`);
-  });
+  const ppgMap = mapEventsToNearest(sess.ppg || [], sess.events, 3000), ppgLines = ['time_s,ppg_raw,event'];
+  (sess.ppg || []).forEach((r, i) => ppgLines.push(`${csvCell(fmtTimeSec(i / ppgHz, 4))},${csvCell(r.v !== undefined ? r.v : r.ir)},${csvCell(ppgMap.map.get(i) || '')}`));
   ppgMap.unmapped.forEach(ev => ppgLines.push(`${csvCell(fmtTimeSec(ev.elapsed, 3))},,${csvCell(getEventTag(ev))}`));
 
-  // SpO2 (fixed 1 Hz time_s: 0, 1, 2, ...)
-  const spo2Map = mapEventsToNearest(sess.spo2 || [], sess.events, 3000);
-  const spo2Lines = ['time_s,spo2_pct,event'];
-  (sess.spo2 || []).forEach((r, i) => {
-    const tSec = fmtTimeSec(i / spo2Hz, 3);
-    spo2Lines.push(`${csvCell(tSec)},${csvCell(r.spo2 ?? '')},${csvCell(spo2Map.map.get(i) || '')}`);
-  });
+  const spo2Map = mapEventsToNearest(sess.spo2 || [], sess.events, 3000), spo2Lines = ['time_s,spo2_pct,event'];
+  (sess.spo2 || []).forEach((r, i) => spo2Lines.push(`${csvCell(fmtTimeSec(i / spo2Hz, 3))},${csvCell(r.spo2 ?? '')},${csvCell(spo2Map.map.get(i) || '')}`));
   spo2Map.unmapped.forEach(ev => spo2Lines.push(`${csvCell(fmtTimeSec(ev.elapsed, 3))},,${csvCell(getEventTag(ev))}`));
 
-  // Polar H10 R-R (beat-to-beat elapsed time_s from session start)
-  const h10Rows = (sess.rr || [])
-    .filter(r => !r.src || r.src === 'H10' || r.src === 'Polar_H10')
-    .sort((a, b) => a.t - b.t);
-  const rrMap = mapEventsToNearest(h10Rows, sess.events, 3000);
-  const rrLines = ['time_s,h10_rr_ms,event'];
-  h10Rows.forEach((r, i) => {
-    const tSec = fmtTimeSec(Math.max(0, (r.t - sess.startMs) / 1000), 3);
-    rrLines.push(`${csvCell(tSec)},${csvCell(r.ms)},${csvCell(rrMap.map.get(i) || '')}`);
-  });
+  const h10Rows = (sess.rr || []).filter(r => !r.src || r.src === 'H10' || r.src === 'Polar_H10').sort((a, b) => a.t - b.t);
+  const rrMap = mapEventsToNearest(h10Rows, sess.events, 3000), rrLines = ['time_s,h10_rr_ms,event'];
+  h10Rows.forEach((r, i) => rrLines.push(`${csvCell(fmtTimeSec(Math.max(0, (r.t - sess.startMs) / 1000), 3))},${csvCell(r.ms)},${csvCell(rrMap.map.get(i) || '')}`));
   rrMap.unmapped.forEach(ev => rrLines.push(`${csvCell(fmtTimeSec(ev.elapsed, 3))},,${csvCell(getEventTag(ev))}`));
 
-  // PortaMon NIRS (fixed sample-rate time_s: 0, 0.1, 0.2, 0.3, ... at 10 Hz)
-  const nirsRows = sess.nirs || [];
-  const nirsMap = mapEventsToNearest(nirsRows, sess.events, 3000);
+  const nirsRows = sess.nirs || [], nirsMap = mapEventsToNearest(nirsRows, sess.events, 3000);
   const nirsLines = ['time_s,tsi_pct,tsi_ff_pct,tx1_o2hb,tx1_hhb,tx2_o2hb,tx2_hhb,tx3_o2hb,tx3_hhb,event'];
-  nirsRows.forEach((r, i) => {
-    const tSec = fmtTimeSec(i / nirsHz, 4);
-    nirsLines.push([
-      csvCell(tSec),
-      csvCell(r.tsi ?? ''),
-      csvCell(r.tsiFf ?? ''),
-      csvCell(r.tx1O2 ?? ''),
-      csvCell(r.tx1Hh ?? ''),
-      csvCell(r.tx2O2 ?? ''),
-      csvCell(r.tx2Hh ?? ''),
-      csvCell(r.tx3O2 ?? ''),
-      csvCell(r.tx3Hh ?? ''),
-      csvCell(nirsMap.map.get(i) || '')
-    ].join(','));
-  });
+  nirsRows.forEach((r, i) => nirsLines.push([
+    csvCell(fmtTimeSec(i / nirsHz, 4)), csvCell(r.tsi ?? ''), csvCell(r.tsiFf ?? ''),
+    csvCell(r.tx1O2 ?? ''), csvCell(r.tx1Hh ?? ''), csvCell(r.tx2O2 ?? ''), csvCell(r.tx2Hh ?? ''),
+    csvCell(r.tx3O2 ?? ''), csvCell(r.tx3Hh ?? ''), csvCell(nirsMap.map.get(i) || '')
+  ].join(',')));
   nirsMap.unmapped.forEach(ev => nirsLines.push(`${csvCell(fmtTimeSec(ev.elapsed, 3))},,,,,,,,,${csvCell(getEventTag(ev))}`));
 
-  return {
-    summary: buildSummaryCSV(sess, exportSel, filenames),
-    ppg: ppgLines.join('\n') + '\n',
-    spo2: spo2Lines.join('\n') + '\n',
-    rr: rrLines.join('\n') + '\n',
-    nirs: nirsLines.join('\n') + '\n'
-  };
+  return { summary: buildSummaryCSV(sess, exportSel, filenames), ppg: ppgLines.join('\n') + '\n', spo2: spo2Lines.join('\n') + '\n', rr: rrLines.join('\n') + '\n', nirs: nirsLines.join('\n') + '\n' };
 }
 
 function updateExportToggleUI() {
@@ -3377,178 +2007,73 @@ function updateExportToggleUI() {
   ];
   let any = false;
   for (const c of configs) {
-    const on = state.exportSel[c.key];
-    if (on) any = true;
-    const b = $(c.btn);
-    b.classList.toggle('active', on);
-    b.textContent = (on ? '✓ ' : '') + c.label;
+    const on = state.exportSel[c.key]; if (on) any = true;
+    const b = $(c.btn); b.classList.toggle('active', on); b.textContent = (on ? '✓ ' : '') + c.label;
     $(c.field).classList.toggle('dimmed', !on);
   }
   $('btn-export-share').disabled = !any;
 }
-
-function getSessionPrefixLower(sess) {
-  return sanitize(sess?.meta?.prefix || 'session');
-}
-
+function getSessionPrefixLower(sess) { return sanitize(sess?.meta?.prefix || 'session'); }
 function openSaveModal(sess) {
   if (!sess) return;
   state.activeExportSession = sess;
   state.exportSel = { summary: true, ppg: true, spo2: true, rr: true, nirs: true };
   const p = getSessionPrefixLower(sess);
-  $('save-fn-summary').value = `${p}_summary.csv`;
-  $('save-fn-ppg').value = `${p}_ppg.csv`;
-  $('save-fn-spo2').value = `${p}_spo2.csv`;
-  $('save-fn-rr').value = `${p}_rr.csv`;
-  $('save-fn-nirs').value = `${p}_nirs.csv`;
+  $('save-fn-summary').value = `${p}_summary.csv`; $('save-fn-ppg').value = `${p}_ppg.csv`;
+  $('save-fn-spo2').value = `${p}_spo2.csv`; $('save-fn-rr').value = `${p}_rr.csv`; $('save-fn-nirs').value = `${p}_nirs.csv`;
   $('save-modal-title').textContent = IS_IOS ? 'Share Recording' : 'Export Recording';
   $('btn-export-share').textContent = IS_IOS ? 'Share Folder (.zip)' : 'Download Folder (.zip)';
   $('save-share-title').textContent = `Folder: ${p}_data.zip (${p}_data/)`;
-
   const h10Count = (sess.rr || []).filter(r => !r.src || r.src === 'H10' || r.src === 'Polar_H10').length;
-  const nirsCount = (sess.nirs || []).length;
-  $('save-summary').textContent =
-    `Dur: ${fmtDur(sess.durationSec)} · PPG: ${(sess.ppg || []).length} · SpO₂: ${(sess.spo2 || []).length} · R-R: ${h10Count} · NIRS: ${nirsCount} · Events: ${(sess.events || []).length}`;
-  updateExportToggleUI();
-  openModal('modal-save');
+  $('save-summary').textContent = `Dur: ${fmtDur(sess.durationSec)} · PPG: ${(sess.ppg || []).length} · SpO₂: ${(sess.spo2 || []).length} · R-R: ${h10Count} · NIRS: ${(sess.nirs || []).length} · Events: ${(sess.events || []).length}`;
+  updateExportToggleUI(); openModal('modal-save');
 }
-
 function getSelectedExportFiles() {
-  const sess = state.activeExportSession;
-  if (!sess) return [];
-  const p = getSessionPrefixLower(sess);
-  const order = ['summary', 'ppg', 'spo2', 'rr', 'nirs'];
-  const filenames = {};
-  for (const key of order) {
-    const inp = $(`save-fn-${key}`);
-    const fn = cleanCsvFilename(inp.value, `${p}_${key}.csv`);
-    inp.value = fn;
-    filenames[key] = fn;
-  }
+  const sess = state.activeExportSession; if (!sess) return [];
+  const p = getSessionPrefixLower(sess), order = ['summary', 'ppg', 'spo2', 'rr', 'nirs'], filenames = {};
+  for (const key of order) { const inp = $(`save-fn-${key}`); const fn = cleanCsvFilename(inp.value, `${p}_${key}.csv`); inp.value = fn; filenames[key] = fn; }
   const csvs = buildCSVs(sess, state.exportSel, filenames);
-  const out = [];
-  for (const key of order) {
-    if (state.exportSel[key]) {
-      out.push({ name: filenames[key], content: csvs[key] });
-    }
-  }
-  return out;
+  return order.filter(k => state.exportSel[k]).map(k => ({ name: filenames[k], content: csvs[k] }));
 }
-
 function downloadBlobDesktop(filename, blob) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = filename; document.body.appendChild(a); a.click(); document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-
 $('btn-export-share').addEventListener('click', async () => {
-  const files = getSelectedExportFiles();
-  if (!files.length) {
-    showToast('Select at least one file');
-    return;
-  }
-  const folderName = `${getSessionPrefixLower(state.activeExportSession)}_data`;
-  const zipFilename = `${folderName}.zip`;
-  const zipBlob = buildFolderZipBlob(folderName, files);
-  const zipFile = new File([zipBlob], zipFilename, { type: 'application/zip' });
-
-  if (IS_IOS && navigator.canShare && navigator.canShare({ files: [zipFile] })) {
-    try {
-      await navigator.share({ title: folderName, files: [zipFile] });
-      return;
-    } catch (_) {}
-  }
-
+  const files = getSelectedExportFiles(); if (!files.length) { showToast('Select at least one file'); return; }
+  const folderName = `${getSessionPrefixLower(state.activeExportSession)}_data`, zipFilename = `${folderName}.zip`;
+  const zipBlob = buildFolderZipBlob(folderName, files), zipFile = new File([zipBlob], zipFilename, { type: 'application/zip' });
+  if (IS_IOS && navigator.canShare && navigator.canShare({ files: [zipFile] })) { try { await navigator.share({ title: folderName, files: [zipFile] }); return; } catch (_) {} }
   downloadBlobDesktop(zipFilename, zipBlob);
   showToast(`Downloaded ${zipFilename} (${files.length} file${files.length > 1 ? 's' : ''})`);
 });
+$('btn-export-home').addEventListener('click', () => { closeModal('modal-save'); resetPreviewState(); showView('view-home'); });
+for (const k of ['summary', 'ppg', 'spo2', 'rr', 'nirs']) $(`tog-${k}`).addEventListener('click', () => { state.exportSel[k] = !state.exportSel[k]; updateExportToggleUI(); });
 
-$('btn-export-home').addEventListener('click', () => {
-  closeModal('modal-save');
-  resetPreviewState();
-  showView('view-home');
-});
-
-$('tog-summary').addEventListener('click', () => { state.exportSel.summary = !state.exportSel.summary; updateExportToggleUI(); });
-$('tog-ppg').addEventListener('click', () => { state.exportSel.ppg = !state.exportSel.ppg; updateExportToggleUI(); });
-$('tog-spo2').addEventListener('click', () => { state.exportSel.spo2 = !state.exportSel.spo2; updateExportToggleUI(); });
-$('tog-rr').addEventListener('click', () => { state.exportSel.rr = !state.exportSel.rr; updateExportToggleUI(); });
-$('tog-nirs').addEventListener('click', () => { state.exportSel.nirs = !state.exportSel.nirs; updateExportToggleUI(); });
-
-// ==================== LOG VIEW ====================
+// ==================== LOG VIEW & WIRING ====================
 async function openLogView() {
   showView('view-log');
-  const sessions = await getAllSessionsDB();
-  const list = $('log-list');
-  if (!sessions.length) {
-    list.innerHTML = '<div class="card small">No recorded sessions yet.</div>';
-    return;
-  }
+  const sessions = await getAllSessionsDB(), list = $('log-list');
+  if (!sessions.length) { list.innerHTML = '<div class="card small">No recorded sessions yet.</div>'; return; }
   const actionLbl = IS_IOS ? 'Share' : 'Download';
   list.innerHTML = sessions.map(s => {
-    const p = getSessionPrefixLower(s);
-    const rrCount = (s.rr || []).filter(r => !r.src || r.src === 'H10' || r.src === 'Polar_H10').length;
-    const nirsCount = (s.nirs || []).length;
-    return `
-      <div class="log-item">
-        <div class="row" style="margin-bottom:6px;">
-          <strong>${p}</strong>
-          <span class="small mono">${new Date(s.startMs).toLocaleString()}</span>
-        </div>
-        <div class="small" style="margin-bottom:10px;">
-          Dur: ${fmtDur(s.durationSec)} · PPG: ${(s.ppg || []).length} · SpO₂: ${(s.spo2 || []).length} · R-R: ${rrCount} · NIRS: ${nirsCount} · Events: ${(s.events || []).length}
-        </div>
-        <div class="row-wrap">
-          <button class="btn btn-sm" onclick="exportLoggedSession('${s.id}')">${actionLbl}</button>
-          <button class="btn btn-red btn-sm" onclick="removeLoggedSession('${s.id}')">Delete</button>
-        </div>
-      </div>
-    `;
+    const p = getSessionPrefixLower(s), rrCount = (s.rr || []).filter(r => !r.src || r.src === 'H10' || r.src === 'Polar_H10').length;
+    return `<div class="log-item"><div class="row" style="margin-bottom:6px;"><strong>${p}</strong><span class="small mono">${new Date(s.startMs).toLocaleString()}</span></div><div class="small" style="margin-bottom:10px;">Dur: ${fmtDur(s.durationSec)} · PPG: ${(s.ppg || []).length} · SpO₂: ${(s.spo2 || []).length} · R-R: ${rrCount} · NIRS: ${(s.nirs || []).length} · Events: ${(s.events || []).length}</div><div class="row-wrap"><button class="btn btn-sm" onclick="exportLoggedSession('${s.id}')">${actionLbl}</button><button class="btn btn-red btn-sm" onclick="removeLoggedSession('${s.id}')">Delete</button></div></div>`;
   }).join('');
 }
-window.exportLoggedSession = async (id) => {
-  const all = await getAllSessionsDB();
-  const s = all.find(x => x.id === id);
-  if (s) openSaveModal(s);
-};
-window.removeLoggedSession = async (id) => {
-  await deleteSessionDB(id);
-  await refreshLogBadge();
-  openLogView();
-};
+window.exportLoggedSession = async (id) => { const s = (await getAllSessionsDB()).find(x => x.id === id); if (s) openSaveModal(s); };
+window.removeLoggedSession = async (id) => { await deleteSessionDB(id); await refreshLogBadge(); openLogView(); };
 
-// ==================== NAVIGATION & WIRING ====================
 function updateSetupPreview() {
   const prefix = `${sanitize($('inp-id').value)}_${sanitize($('inp-protocol').value)}_${sanitize($('inp-day').value)}`;
   $('setup-preview').textContent = `Folder: ${prefix}_data.zip · Files: _summary.csv, _ppg.csv, _spo2.csv, _rr.csv, _nirs.csv`;
 }
 ['inp-id', 'inp-protocol', 'inp-day'].forEach(id => $(id).addEventListener('input', updateSetupPreview));
-
-document.querySelectorAll('[data-ox-loc]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    state.ox.location = btn.dataset.oxLoc;
-    saveSensorLocations();
-    updateSensorUI();
-  });
-});
-
-document.querySelectorAll('[data-nirs-loc]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    state.nirs.location = btn.dataset.nirsLoc;
-    saveSensorLocations();
-    updateSensorUI();
-  });
-});
-
+document.querySelectorAll('[data-ox-loc]').forEach(btn => btn.addEventListener('click', () => { state.ox.location = btn.dataset.oxLoc; saveSensorLocations(); updateSensorUI(); }));
+document.querySelectorAll('[data-nirs-loc]').forEach(btn => btn.addEventListener('click', () => { state.nirs.location = btn.dataset.nirsLoc; saveSensorLocations(); updateSensorUI(); }));
 $('btn-save-nirs-meta').addEventListener('click', () => saveNirsOptodeConfig(false));
-document.querySelectorAll('[id^="nirs-meta-"]').forEach(el => {
-  el.addEventListener('change', () => saveNirsOptodeConfig(true));
-});
+document.querySelectorAll('[id^="nirs-meta-"]').forEach(el => el.addEventListener('change', () => saveNirsOptodeConfig(true)));
 
 $('btn-params').addEventListener('click', () => openModal('modal-params'));
 $('btn-connect-ox').addEventListener('click', connectWristOx);
@@ -3559,52 +2084,35 @@ $('chk-sim').addEventListener('change', (e) => toggleSimulator(e.target.checked)
 $('chk-ox').addEventListener('change', updateSensorUI);
 $('chk-h10').addEventListener('change', updateSensorUI);
 $('chk-nirs').addEventListener('change', updateSensorUI);
-$('btn-apply-nirs-map').addEventListener('click', () => {
-  state.nirs.map = autoMapNirsChannels(state.nirs.channels);
-  renderNirsChannelsLog();
-  showToast('NIRS channel mapping updated');
+$('chk-nirs-events').addEventListener('change', (e) => { state.nirs.syncEvents = e.target.checked; });
+$('btn-test-oxy-event').addEventListener('click', () => {
+  handleIncomingOxySoftEvent(`${eventLetter(state.sim.demoEvIdx++)}: oxysoft_test`, Date.now(), 'OxySoft Events (Demo)');
 });
+$('btn-apply-nirs-map').addEventListener('click', () => { state.nirs.map = autoMapNirsChannels(state.nirs.channels); renderNirsChannelsLog(); showToast('NIRS channel mapping updated'); });
 
-$('btn-start-open').addEventListener('click', () => {
-  updateSetupPreview();
-  showView('view-setup');
-});
+$('btn-start-open').addEventListener('click', () => { updateSetupPreview(); showView('view-setup'); });
 $('btn-open-log').addEventListener('click', openLogView);
 $('btn-log-back').addEventListener('click', () => showView('view-home'));
 $('btn-setup-back').addEventListener('click', () => showView('view-home'));
 $('btn-to-reading').addEventListener('click', () => {
-  const id = sanitize($('inp-id').value);
-  const protocol = sanitize($('inp-protocol').value);
-  const day = sanitize($('inp-day').value);
-  const align00 = $('chk-align-00').checked;
-  const round5s = $('chk-round-5s').checked;
+  const id = sanitize($('inp-id').value), protocol = sanitize($('inp-protocol').value), day = sanitize($('inp-day').value);
+  const align00 = $('chk-align-00').checked, round5s = $('chk-round-5s').checked;
   const trendMin = Math.max(1, Math.min(10, parseInt($('inp-trend-min').value, 10) || 1));
   state.meta = { id, protocol, day, prefix: `${id}_${protocol}_${day}`, align00, round5s, trendMin };
   state.sweepOriginMs = Date.now();
   const winLbl = trendMin === 1 ? '1 min · raw' : `${trendMin} min · avg ${trendMin}`;
-  $('ox-trend-lbl').textContent = winLbl;
-  $('h10-trend-lbl').textContent = winLbl;
-  $('tsi-trend-lbl').textContent = winLbl;
-  $('tx-trend-lbl').textContent = winLbl;
-  resetPreviewState();
-  setH10TrendMode(state.h10TrendMode);
-  setTxViewMode(state.txViewMode);
-  showView('view-reading');
+  $('ox-trend-lbl').textContent = winLbl; $('h10-trend-lbl').textContent = winLbl;
+  $('tsi-trend-lbl').textContent = winLbl; $('tx-trend-lbl').textContent = winLbl;
+  resetPreviewState(); setH10TrendMode(state.h10TrendMode); setTxViewMode(state.txViewMode); showView('view-reading');
 });
 $('btn-reading-back').addEventListener('click', () => showView('view-setup'));
 $('btn-rec-start').addEventListener('click', handleStartButton);
-$('btn-rec-next').addEventListener('click', () => {
-  if (state.lastCompletedSession) openSaveModal(state.lastCompletedSession);
-});
+$('btn-rec-next').addEventListener('click', () => { if (state.lastCompletedSession) openSaveModal(state.lastCompletedSession); });
 $('btn-add-event').addEventListener('click', openEventPopup);
 $('btn-rec-stop').addEventListener('click', handleStopButton);
 
-if (!navigator.bluetooth) {
-  $('ble-warn').style.display = 'block';
-}
-loadPersistedSettings();
-refreshLogBadge();
-updateSensorUI();
+if (!navigator.bluetooth) $('ble-warn').style.display = 'block';
+loadPersistedSettings(); refreshLogBadge(); updateSensorUI();
 </script>
 </body>
 </html>
