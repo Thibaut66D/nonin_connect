@@ -358,7 +358,7 @@
 <body>
 
 <header>
-  <div class="brand">OxHRV Monitor <span class="small">v2.5 · NIRS</span></div>
+  <div class="brand">OxHRV Monitor <span class="small">v2.6 · NIRS</span></div>
   <div class="header-right">
     <span class="pill"><span id="hdr-ox-dot" class="dot"></span>WristOx</span>
     <span class="pill"><span id="hdr-h10-dot" class="dot"></span>H10</span>
@@ -887,7 +887,7 @@ const DIS_SYSTEM_ID   = '00002a23-0000-1000-8000-00805f9b34fb';
 const DIS_SERIAL      = '00002a25-0000-1000-8000-00805f9b34fb';
 const HR_SERVICE      = '0000180d-0000-1000-8000-00805f9b34fb';
 const HR_MEAS_CHAR    = '00002a37-0000-1000-8000-00805f9b34fb';
-const LIVE_BUFFER_MS  = 630000;
+const LIVE_BUFFER_MS  = 660000;
 const SWEEP_GAP_FRAC  = 0.028;
 const NIRS_META_KEY   = 'oxhrv_nirs_optode_meta_v1';
 const SENSOR_LOC_KEY  = 'oxhrv_sensor_locations_v1';
@@ -1366,20 +1366,20 @@ function syncLocationButtons() {
   $('tx-loc-pill').textContent = state.nirs.connected ? state.nirs.location : '';
 }
 
-function blockAverageForChart(buffer, valKey, n, tStart) {
+function blockAverageForChart(buffer, valKey, n, minKeepT) {
   if (!buffer.length) return [];
   if (n <= 1) {
     const out = [];
     for (let i = 0; i < buffer.length; i++) {
       const p = buffer[i];
-      if (p.t >= tStart && p[valKey] != null && Number.isFinite(p[valKey])) {
+      if (p.t >= minKeepT && p[valKey] != null && Number.isFinite(p[valKey])) {
         out.push({ t: p.t, v: p[valKey], good: p.good !== false });
       }
     }
     return out;
   }
 
-  const preCutoff = tStart - n * 3000;
+  const preCutoff = minKeepT - Math.max(15000, n * 4000);
   const full = [];
   let curBucket = -1;
   let sumT = 0, sumV = 0, cnt = 0, allGood = true;
@@ -1391,7 +1391,7 @@ function blockAverageForChart(buffer, valKey, n, tStart) {
     if (b !== curBucket) {
       if (cnt === n) {
         const avgT = sumT / cnt;
-        if (avgT >= tStart) full.push({ t: avgT, v: sumV / cnt, good: allGood });
+        if (avgT >= minKeepT) full.push({ t: avgT, v: sumV / cnt, good: allGood });
       }
       curBucket = b;
       sumT = p.t;
@@ -1408,10 +1408,10 @@ function blockAverageForChart(buffer, valKey, n, tStart) {
 
   if (cnt === n) {
     const avgT = sumT / cnt;
-    if (avgT >= tStart) full.push({ t: avgT, v: sumV / cnt, good: allGood });
+    if (avgT >= minKeepT) full.push({ t: avgT, v: sumV / cnt, good: allGood });
   } else if (full.length === 0 && cnt > 0) {
     const avgT = sumT / cnt;
-    if (avgT >= tStart) full.push({ t: avgT, v: sumV / cnt, good: allGood });
+    if (avgT >= minKeepT) full.push({ t: avgT, v: sumV / cnt, good: allGood });
   }
   return full;
 }
@@ -1577,10 +1577,17 @@ function connectNirsLsl() {
       if (msg.type === 'samples' && Array.isArray(msg.samples)) {
         const m = state.nirs.map;
         const pick = (row, idx) => (idx >= 0 && idx < row.length && row[idx] != null && Number.isFinite(row[idx])) ? row[idx] : null;
-        for (const s of msg.samples) {
+        const batchNow = Date.now();
+        const dt = 1000 / Math.max(1, state.nirs.srate || 10);
+        const count = msg.samples.length;
+        for (let i = 0; i < count; i++) {
+          const s = msg.samples[i];
           const row = s.v || [];
+          const ts = (typeof s.t === 'number' && Number.isFinite(s.t))
+            ? s.t
+            : Math.round(batchNow - (count - 1 - i) * dt);
           ingestNirsSample({
-            t: s.t || Date.now(),
+            t: ts,
             tsi: pick(row, m.tsi),
             tsiFf: pick(row, m.tsiFf),
             tx1O2: pick(row, m.tx1O2),
@@ -2351,6 +2358,69 @@ function drawYScale(ctx, w, h, minVal, maxVal, tickCount = 3, decimals = 0) {
   return { padL, padR, padT, padB, plotW, plotH, yForVal };
 }
 
+// Per-parameter minimal playout delay & gap threshold for smooth 60 fps interpolation
+function getStreamDisplayParams(stream, avgN) {
+  const n = Math.max(1, avgN || 1);
+  if (stream === 'nirs') {
+    const srate = Math.max(1, state.nirs.srate || 10);
+    const periodMs = 1000 / srate;
+    const delayMs = Math.round((1.5 * n - 0.5) * periodMs + 250);
+    const maxGapMs = Math.max(2500, n * periodMs * 4);
+    return { delayMs, maxGapMs };
+  }
+  if (stream === 'spo2') {
+    const periodMs = 1000;
+    const delayMs = Math.round((1.5 * n - 0.5) * periodMs + 250);
+    const maxGapMs = Math.max(4500, n * periodMs * 3.5);
+    return { delayMs, maxGapMs };
+  }
+  if (stream === 'hr') {
+    const periodMs = 1000;
+    const delayMs = Math.round((1.5 * n - 0.5) * periodMs + 300);
+    const maxGapMs = Math.max(4500, n * periodMs * 3.5);
+    return { delayMs, maxGapMs };
+  }
+  const periodMs = 1100;
+  const delayMs = Math.round((1.5 * n - 0.5) * periodMs + 350);
+  const maxGapMs = Math.max(5000, n * periodMs * 3.5);
+  return { delayMs, maxGapMs };
+}
+
+// Clips a chronologically sorted point array to [tA, tB] with exact linear interpolation at both edges
+function sliceAndInterpolate(pts, tA, tB, maxGapMs) {
+  if (!pts.length || tB <= tA) return [];
+  const out = [];
+  let prev = null;
+
+  for (let i = 0; i < pts.length; i++) {
+    const cur = pts[i];
+    if (cur.t < tA) {
+      prev = cur;
+      continue;
+    }
+    if (cur.t > tB) {
+      if (prev && prev.t < tB && (cur.t - prev.t) <= maxGapMs) {
+        if (prev.t < tA) {
+          const fA = (tA - prev.t) / (cur.t - prev.t);
+          out.push({ t: tA, v: prev.v + fA * (cur.v - prev.v), good: cur.good, interp: true });
+        }
+        const fB = (tB - prev.t) / (cur.t - prev.t);
+        out.push({ t: tB, v: prev.v + fB * (cur.v - prev.v), good: cur.good, interp: true });
+      }
+      break;
+    }
+
+    if (out.length === 0 && prev && prev.t < tA && cur.t > tA && (cur.t - prev.t) <= maxGapMs) {
+      const fA = (tA - prev.t) / (cur.t - prev.t);
+      out.push({ t: tA, v: prev.v + fA * (cur.v - prev.v), good: cur.good, interp: true });
+    }
+    out.push(cur);
+    prev = cur;
+  }
+
+  return out;
+}
+
 // Rolling window event lines (used for Polar H10 R-R graph)
 function drawEventLines(ctx, w, h, tStart, windowMs, layout) {
   if (!state.events.length) return;
@@ -2371,33 +2441,30 @@ function drawEventLines(ctx, w, h, tStart, windowMs, layout) {
   ctx.restore();
 }
 
-// OxySoft sweep timing helper (used for SpO2, HR, TSI, and Tx1-3)
-function makeSweepContext(now, winMs, layout) {
+// OxySoft sweep timing helper (uses displayNow = now - streamDelayMs)
+function makeSweepTiming(displayNow, winMs, maxGapMs) {
   const origin = state.sweepOriginMs;
-  const elapsed = now - origin;
+  const elapsed = displayNow - origin;
   const curSweepIdx = Math.floor(elapsed / winMs);
   const curSweepStart = origin + curSweepIdx * winMs;
+  const prevSweepStart = curSweepStart - winMs;
   const cursorPhase = elapsed - curSweepIdx * winMs;
   const gapMs = winMs * SWEEP_GAP_FRAC;
-  const cursorX = layout.padL + (cursorPhase / winMs) * layout.plotW;
+  const prevMinT = displayNow - winMs + gapMs;
 
-  const phaseOf = (t) => (((t - origin) % winMs) + winMs) % winMs;
-  const xForTime = (t) => layout.padL + (phaseOf(t) / winMs) * layout.plotW;
+  const splitPoints = (pts) => ({
+    prev: sliceAndInterpolate(pts, prevMinT, curSweepStart, maxGapMs),
+    curr: sliceAndInterpolate(pts, curSweepStart, displayNow, maxGapMs)
+  });
 
-  const splitPoints = (pts) => {
-    const prev = [];
-    const curr = [];
-    const prevMinT = now - winMs + gapMs;
-    for (let i = 0; i < pts.length; i++) {
-      const p = pts[i];
-      if (p.t > now || p.t < now - winMs) continue;
-      if (p.t >= curSweepStart) curr.push(p);
-      else if (p.t >= prevMinT) prev.push(p);
-    }
-    return { prev, curr };
-  };
+  return { now: displayNow, winMs, curSweepStart, prevSweepStart, cursorPhase, gapMs, prevMinT, maxGapMs, splitPoints };
+}
 
-  return { now, winMs, curSweepStart, cursorPhase, gapMs, cursorX, xForTime, splitPoints };
+function attachSweepLayout(timing, layout) {
+  const cursorX = layout.padL + (timing.cursorPhase / timing.winMs) * layout.plotW;
+  const xCurr = (t) => layout.padL + ((t - timing.curSweepStart) / timing.winMs) * layout.plotW;
+  const xPrev = (t) => layout.padL + ((t - timing.prevSweepStart) / timing.winMs) * layout.plotW;
+  return { ...timing, cursorX, xCurr, xPrev };
 }
 
 function drawSweepCursor(ctx, h, layout, sweep) {
@@ -2408,7 +2475,7 @@ function drawSweepCursor(ctx, h, layout, sweep) {
   const bandEnd = Math.min(rightBound, sweep.cursorX + gapPx);
   if (bandEnd > sweep.cursorX) {
     const grad = ctx.createLinearGradient(sweep.cursorX, 0, bandEnd, 0);
-    grad.addColorStop(0, 'rgba(8, 13, 20, 0.9)');
+    grad.addColorStop(0, 'rgba(8, 13, 20, 0.92)');
     grad.addColorStop(1, 'rgba(8, 13, 20, 0)');
     ctx.fillStyle = grad;
     ctx.fillRect(sweep.cursorX, 0, bandEnd - sweep.cursorX, h);
@@ -2425,15 +2492,14 @@ function drawSweepCursor(ctx, h, layout, sweep) {
 
 function drawSweepEventLines(ctx, w, h, layout, sweep) {
   if (!state.events.length) return;
-  const prevMinT = sweep.now - sweep.winMs + sweep.gapMs;
   ctx.save();
   ctx.lineWidth = 1.4;
   ctx.font = 'bold 10px -apple-system, sans-serif';
   for (const ev of state.events) {
     if (ev.t > sweep.now || ev.t < sweep.now - sweep.winMs) continue;
     const isCurrent = ev.t >= sweep.curSweepStart;
-    if (!isCurrent && ev.t < prevMinT) continue;
-    const x = sweep.xForTime(ev.t);
+    if (!isCurrent && ev.t < sweep.prevMinT) continue;
+    const x = isCurrent ? sweep.xCurr(ev.t) : sweep.xPrev(ev.t);
     ctx.globalAlpha = isCurrent ? 0.92 : 0.42;
     ctx.strokeStyle = '#fb923c';
     ctx.fillStyle = '#fb923c';
@@ -2446,36 +2512,48 @@ function drawSweepEventLines(ctx, w, h, layout, sweep) {
   ctx.restore();
 }
 
-function drawSweepPolyline(ctx, pts, layout, sweep, color, minY, maxY) {
-  const { prev, curr } = sweep.splitPoints(pts);
+function drawSweepPolyline(ctx, split, layout, sweep, color, minY, maxY) {
+  const { prev, curr } = split;
 
-  const renderSeg = (seg, alpha) => {
+  const renderSeg = (seg, xFn, alpha, showTip) => {
     if (!seg.length) return;
     ctx.save();
     ctx.globalAlpha = alpha;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
     if (seg.length > 1) {
       ctx.strokeStyle = color;
       ctx.lineWidth = 1.9;
       ctx.beginPath();
       for (let i = 0; i < seg.length; i++) {
         const p = seg[i];
-        const x = sweep.xForTime(p.t);
+        const x = xFn(p.t);
         const y = layout.yForVal(Math.max(minY, Math.min(maxY, p.v)));
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        if (i === 0 || (p.t - seg[i - 1].t) > sweep.maxGapMs) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
       }
       ctx.stroke();
     } else {
       const p = seg[0];
-      const x = sweep.xForTime(p.t);
+      const x = xFn(p.t);
       const y = layout.yForVal(Math.max(minY, Math.min(maxY, p.v)));
       ctx.fillStyle = color;
       ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI * 2); ctx.fill();
     }
+    if (showTip) {
+      const tip = seg[seg.length - 1];
+      if (sweep.now - tip.t <= 180) {
+        const tx = xFn(tip.t);
+        const ty = layout.yForVal(Math.max(minY, Math.min(maxY, tip.v)));
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(tx, ty, 2.6, 0, Math.PI * 2); ctx.fill();
+      }
+    }
     ctx.restore();
   };
 
-  renderSeg(prev, 0.48);
-  renderSeg(curr, 1.0);
+  renderSeg(prev, sweep.xPrev, 0.48, false);
+  renderSeg(curr, sweep.xCurr, 1.0, true);
 }
 
 function drawCharts() {
@@ -2483,34 +2561,44 @@ function drawCharts() {
   const trendMin = Math.max(1, Math.min(10, state.meta.trendMin || 1));
   const avgN = trendMin;
   const winMs = trendMin * 60000;
-  const tStart = now - winMs;
 
   // 1. SpO2 Sweep (Top-Left)
   const c2 = prepCanvas($('canvas-spo2'));
   if (c2) {
     const { ctx, w, h } = c2;
     ctx.clearRect(0, 0, w, h);
-    const pts = blockAverageForChart(state.liveSpo2, 'spo2', avgN, tStart);
+    const { delayMs, maxGapMs } = getStreamDisplayParams('spo2', avgN);
+    const displayNow = now - delayMs;
+    const pts = blockAverageForChart(state.liveSpo2, 'spo2', avgN, displayNow - winMs - maxGapMs);
+    const timing = makeSweepTiming(displayNow, winMs, maxGapMs);
+    const split = timing.splitPoints(pts);
+    const vis = [...split.prev, ...split.curr];
+
     let minY = 85, maxY = 100;
-    if (pts.length > 0) {
-      const dataMin = Math.min(...pts.map(p => p.v));
+    if (vis.length > 0) {
+      const dataMin = Math.min(...vis.map(p => p.v));
       minY = Math.min(90, Math.max(50, Math.floor((dataMin - 2) / 5) * 5));
     }
     const ticks = (maxY - minY) >= 15 ? 4 : 3;
     const layout = drawYScale(ctx, w, h, minY, maxY, ticks);
-    const sweep = makeSweepContext(now, winMs, layout);
-    drawSweepPolyline(ctx, pts, layout, sweep, '#34d399', minY, maxY);
+    const sweep = attachSweepLayout(timing, layout);
+    drawSweepPolyline(ctx, split, layout, sweep, '#34d399', minY, maxY);
     drawSweepEventLines(ctx, w, h, layout, sweep);
     drawSweepCursor(ctx, h, layout, sweep);
   }
 
-  // 2. Polar H10 (Bottom-Left): R-R uses rolling sliding window; HR uses sweep
+  // 2. Polar H10 (Bottom-Left): R-R uses smooth rolling window; HR uses smooth sweep
   const c3 = prepCanvas($('canvas-rr'));
   if (c3) {
     const { ctx, w, h } = c3;
     ctx.clearRect(0, 0, w, h);
     if (state.h10TrendMode === 'rr') {
-      const pts = blockAverageForChart(state.liveRR, 'rr', avgN, tStart);
+      const { delayMs, maxGapMs } = getStreamDisplayParams('rr', avgN);
+      const displayNow = now - delayMs;
+      const tStart = displayNow - winMs;
+      const rawPts = blockAverageForChart(state.liveRR, 'rr', avgN, tStart - maxGapMs);
+      const pts = sliceAndInterpolate(rawPts, tStart, displayNow, maxGapMs);
+
       let minY = 600, maxY = 1200;
       if (pts.length > 0) {
         const rawMin = Math.min(...pts.map(p => p.v));
@@ -2524,17 +2612,25 @@ function drawCharts() {
       }
       const layout = drawYScale(ctx, w, h, minY, maxY, 3);
       if (pts.length > 0) {
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(layout.padL, 0, layout.plotW, h);
+        ctx.clip();
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.48)';
         ctx.lineWidth = 1.4;
+        ctx.lineJoin = 'round';
         ctx.beginPath();
         pts.forEach((p, i) => {
           const x = layout.padL + ((p.t - tStart) / winMs) * layout.plotW;
           const y = layout.yForVal(p.v);
-          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          if (i === 0 || (p.t - pts[i - 1].t) > maxGapMs) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
         });
         ctx.stroke();
 
         for (const p of pts) {
+          if (p.interp) continue;
           const x = layout.padL + ((p.t - tStart) / winMs) * layout.plotW;
           const y = layout.yForVal(p.v);
           ctx.fillStyle = p.good ? '#38bdf8' : '#fb923c';
@@ -2542,14 +2638,21 @@ function drawCharts() {
           ctx.arc(x, y, 2.5, 0, Math.PI * 2);
           ctx.fill();
         }
+        ctx.restore();
       }
       drawEventLines(ctx, w, h, tStart, winMs, layout);
     } else {
-      const pts = blockAverageForChart(state.liveH10Hr, 'hr', avgN, tStart);
+      const { delayMs, maxGapMs } = getStreamDisplayParams('hr', avgN);
+      const displayNow = now - delayMs;
+      const pts = blockAverageForChart(state.liveH10Hr, 'hr', avgN, displayNow - winMs - maxGapMs);
+      const timing = makeSweepTiming(displayNow, winMs, maxGapMs);
+      const split = timing.splitPoints(pts);
+      const vis = [...split.prev, ...split.curr];
+
       let minY = 40, maxY = 120;
-      if (pts.length > 0) {
-        const rawMin = Math.min(...pts.map(p => p.v));
-        const rawMax = Math.max(...pts.map(p => p.v));
+      if (vis.length > 0) {
+        const rawMin = Math.min(...vis.map(p => p.v));
+        const rawMax = Math.max(...vis.map(p => p.v));
         minY = Math.max(30, Math.floor((rawMin - 6) / 10) * 10);
         maxY = Math.ceil((rawMax + 6) / 10) * 10;
         if (maxY - minY < 30) {
@@ -2558,50 +2661,68 @@ function drawCharts() {
         }
       }
       const layout = drawYScale(ctx, w, h, minY, maxY, 3);
-      const sweep = makeSweepContext(now, winMs, layout);
-      const { prev, curr } = sweep.splitPoints(pts);
+      const sweep = attachSweepLayout(timing, layout);
 
-      const renderHrSeg = (seg, alpha) => {
+      const renderHrSeg = (seg, xFn, alpha, showTip) => {
         if (!seg.length) return;
         ctx.save();
         ctx.globalAlpha = alpha;
+        ctx.lineCap = 'round';
         if (seg.length > 1) {
           ctx.lineWidth = 1.9;
           for (let i = 1; i < seg.length; i++) {
             const p0 = seg[i - 1], p1 = seg[i];
+            if ((p1.t - p0.t) > sweep.maxGapMs) continue;
             ctx.strokeStyle = p1.good ? '#38bdf8' : '#fb923c';
             ctx.beginPath();
-            ctx.moveTo(sweep.xForTime(p0.t), layout.yForVal(p0.v));
-            ctx.lineTo(sweep.xForTime(p1.t), layout.yForVal(p1.v));
+            ctx.moveTo(xFn(p0.t), layout.yForVal(p0.v));
+            ctx.lineTo(xFn(p1.t), layout.yForVal(p1.v));
             ctx.stroke();
           }
         } else {
           const p = seg[0];
           ctx.fillStyle = p.good ? '#38bdf8' : '#fb923c';
           ctx.beginPath();
-          ctx.arc(sweep.xForTime(p.t), layout.yForVal(p.v), 2.5, 0, Math.PI * 2);
+          ctx.arc(xFn(p.t), layout.yForVal(p.v), 2.5, 0, Math.PI * 2);
           ctx.fill();
+        }
+        if (showTip) {
+          const tip = seg[seg.length - 1];
+          if (sweep.now - tip.t <= 180) {
+            ctx.fillStyle = tip.good ? '#38bdf8' : '#fb923c';
+            ctx.beginPath();
+            ctx.arc(xFn(tip.t), layout.yForVal(tip.v), 2.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
         ctx.restore();
       };
 
-      renderHrSeg(prev, 0.48);
-      renderHrSeg(curr, 1.0);
+      renderHrSeg(split.prev, sweep.xPrev, 0.48, false);
+      renderHrSeg(split.curr, sweep.xCurr, 1.0, true);
       drawSweepEventLines(ctx, w, h, layout, sweep);
       drawSweepCursor(ctx, h, layout, sweep);
     }
   }
 
   // 3. PortaMon TSI Sweep (Top-Right)
+  const nirsParams = getStreamDisplayParams('nirs', avgN);
+  const nirsDisplayNow = now - nirsParams.delayMs;
+  const nirsMinKeepT = nirsDisplayNow - winMs - nirsParams.maxGapMs;
+  const nirsTiming = makeSweepTiming(nirsDisplayNow, winMs, nirsParams.maxGapMs);
+
   const cTsi = prepCanvas($('canvas-tsi'));
   if (cTsi) {
     const { ctx, w, h } = cTsi;
     ctx.clearRect(0, 0, w, h);
-    const pts = blockAverageForChart(state.liveNirs, 'tsi', avgN, tStart);
+    const pts = blockAverageForChart(state.liveNirs, 'tsi', avgN, nirsMinKeepT);
+    const split = nirsTiming.splitPoints(pts);
+    const vis = [...split.prev, ...split.curr];
+
     let minY = 40, maxY = 90;
-    if (pts.length > 0) {
-      const rawMin = Math.min(...pts.map(p => p.v));
-      const rawMax = Math.max(...pts.map(p => p.v));
+    if (vis.length > 0) {
+      const rawMin = Math.min(...vis.map(p => p.v));
+      const rawMax = Math.max(...vis.map(p => p.v));
       minY = Math.max(0, Math.floor((rawMin - 3) / 5) * 5);
       maxY = Math.min(100, Math.ceil((rawMax + 3) / 5) * 5);
       if (maxY - minY < 15) {
@@ -2611,8 +2732,8 @@ function drawCharts() {
       }
     }
     const layout = drawYScale(ctx, w, h, minY, maxY, 4, 0);
-    const sweep = makeSweepContext(now, winMs, layout);
-    drawSweepPolyline(ctx, pts, layout, sweep, '#a78bfa', minY, maxY);
+    const sweep = attachSweepLayout(nirsTiming, layout);
+    drawSweepPolyline(ctx, split, layout, sweep, '#a78bfa', minY, maxY);
     drawSweepEventLines(ctx, w, h, layout, sweep);
     drawSweepCursor(ctx, h, layout, sweep);
   }
@@ -2623,10 +2744,15 @@ function drawCharts() {
     const { ctx, w, h } = cTx;
     ctx.clearRect(0, 0, w, h);
     const tx = state.txViewMode;
-    const o2Pts = blockAverageForChart(state.liveNirs, `tx${tx}O2`, avgN, tStart);
-    const hhPts = blockAverageForChart(state.liveNirs, `tx${tx}Hh`, avgN, tStart);
+    const o2Pts = blockAverageForChart(state.liveNirs, `tx${tx}O2`, avgN, nirsMinKeepT);
+    const hhPts = blockAverageForChart(state.liveNirs, `tx${tx}Hh`, avgN, nirsMinKeepT);
+    const o2Split = nirsTiming.splitPoints(o2Pts);
+    const hhSplit = nirsTiming.splitPoints(hhPts);
 
-    const allVals = [...o2Pts.map(p => p.v), ...hhPts.map(p => p.v)];
+    const allVals = [
+      ...o2Split.prev.map(p => p.v), ...o2Split.curr.map(p => p.v),
+      ...hhSplit.prev.map(p => p.v), ...hhSplit.curr.map(p => p.v)
+    ];
     let minY = -10, maxY = 10;
     if (allVals.length > 0) {
       const rawMin = Math.min(...allVals);
@@ -2641,7 +2767,7 @@ function drawCharts() {
     }
     const dec = (maxY - minY) < 10 ? 1 : 0;
     const layout = drawYScale(ctx, w, h, minY, maxY, 3, dec);
-    const sweep = makeSweepContext(now, winMs, layout);
+    const sweep = attachSweepLayout(nirsTiming, layout);
 
     if (minY < 0 && maxY > 0) {
       const y0 = layout.yForVal(0);
@@ -2656,8 +2782,8 @@ function drawCharts() {
       ctx.restore();
     }
 
-    drawSweepPolyline(ctx, o2Pts, layout, sweep, '#f87171', minY, maxY);
-    drawSweepPolyline(ctx, hhPts, layout, sweep, '#38bdf8', minY, maxY);
+    drawSweepPolyline(ctx, o2Split, layout, sweep, '#f87171', minY, maxY);
+    drawSweepPolyline(ctx, hhSplit, layout, sweep, '#38bdf8', minY, maxY);
     drawSweepEventLines(ctx, w, h, layout, sweep);
     drawSweepCursor(ctx, h, layout, sweep);
   }
