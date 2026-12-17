@@ -257,6 +257,7 @@
   .rec-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
   .rec-dot.armed { background: var(--amber); animation: pulse 0.8s infinite; }
   .rec-dot.live { background: var(--red); animation: pulse 1s infinite; }
+  .rec-dot.done { background: var(--green); }
   @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
   .chrono-grid {
     display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 4px;
@@ -269,6 +270,7 @@
   }
   .chrono-box.armed { border-color: var(--amber); }
   .chrono-box.live { border-color: var(--red); }
+  .chrono-box.done { border-color: var(--green); }
   .chrono-box.ev-active { border-color: var(--orange); }
   .chrono-text { display: flex; flex-direction: column; min-width: 0; }
   .chrono-lbl { font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; font-weight: 600; }
@@ -356,7 +358,7 @@
 <body>
 
 <header>
-  <div class="brand">OxHRV Monitor <span class="small">v2.3 · NIRS</span></div>
+  <div class="brand">OxHRV Monitor <span class="small">v2.4 · NIRS</span></div>
   <div class="header-right">
     <span class="pill"><span id="hdr-ox-dot" class="dot"></span>WristOx</span>
     <span class="pill"><span id="hdr-h10-dot" class="dot"></span>H10</span>
@@ -440,7 +442,7 @@
         </label>
         <div class="small" style="margin-top:4px;">When unchecked, events record the exact second you click Event.</div>
       </div>
-      <div class="small mono" id="setup-preview">Files: id_protocol_day_ppg.csv, _spo2.csv, _rr.csv, _nirs.csv, _summary.csv</div>
+      <div class="small mono" id="setup-preview">Folder: id_protocol_day_data.zip · Files: id_protocol_day_ppg.csv, _spo2.csv, _rr.csv, _nirs.csv, _summary.csv</div>
     </div>
 
     <div class="stack">
@@ -603,6 +605,7 @@
     <div id="controls-preview" class="controls-bar">
       <button id="btn-reading-back" class="btn btn-secondary">Back</button>
       <button id="btn-rec-start" class="btn btn-green">Start (next :00)</button>
+      <button id="btn-rec-next" class="btn" style="display:none;">Next</button>
     </div>
     <div id="controls-recording" class="controls-bar" style="display:none;">
       <button id="btn-add-event" class="btn btn-orange">Event</button>
@@ -857,7 +860,10 @@
       <button type="button" id="tog-summary" class="file-toggle active">✓ Summary</button>
     </div>
 
-    <button id="btn-export-share" class="btn">Download</button>
+    <div class="stack" style="gap:8px;">
+      <button id="btn-export-share" class="btn">Download</button>
+      <button id="btn-export-home" class="btn btn-secondary">Home</button>
+    </div>
 
     <p class="small" style="margin:10px 0 0;">Session is automatically backed up in the app <strong>Log</strong>.</p>
   </div>
@@ -939,6 +945,7 @@ const state = {
   recStartMs: 0,
   stopping: false,
   scheduledStopMs: 0,
+  lastCompletedSession: null,
   wakeLock: null,
   liveSeq: { spo2: 0, rr: 0, hr: 0, nirs: 0 },
   liveSpo2: [],
@@ -1152,6 +1159,123 @@ function isWithinRecWindow(tMs) {
   if (tMs < state.recStartMs) return false;
   if (state.stopping && tMs >= state.scheduledStopMs) return false;
   return true;
+}
+
+// ==================== PURE-JS ZIP ARCHIVE BUILDER (FOLDER EXPORT) ====================
+const CRC32_TABLE = (() => {
+  const tbl = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) {
+      c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    }
+    tbl[i] = c >>> 0;
+  }
+  return tbl;
+})();
+
+function crc32(bytes) {
+  let crc = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) {
+    crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+
+function getDosDateTime(date = new Date()) {
+  const year = Math.max(1980, date.getFullYear());
+  const dosTime =
+    ((date.getHours() & 0x1F) << 11) |
+    ((date.getMinutes() & 0x3F) << 5) |
+    ((Math.floor(date.getSeconds() / 2)) & 0x1F);
+  const dosDate =
+    (((year - 1980) & 0x7F) << 9) |
+    (((date.getMonth() + 1) & 0x0F) << 5) |
+    (date.getDate() & 0x1F);
+  return { dosTime, dosDate };
+}
+
+function buildFolderZipBlob(folderName, files) {
+  const encoder = new TextEncoder();
+  const { dosTime, dosDate } = getDosDateTime();
+  const cleanFolder = sanitize(folderName);
+
+  const entries = [
+    { path: `${cleanFolder}/`, data: new Uint8Array(0), isDir: true },
+    ...files.map(f => ({
+      path: `${cleanFolder}/${f.name}`,
+      data: encoder.encode(f.content),
+      isDir: false
+    }))
+  ];
+
+  const localParts = [];
+  const cdParts = [];
+  let offset = 0;
+
+  for (const entry of entries) {
+    const nameBytes = encoder.encode(entry.path);
+    const dataBytes = entry.data;
+    const checksum = entry.isDir ? 0 : crc32(dataBytes);
+    const size = dataBytes.length;
+
+    const lfh = new Uint8Array(30 + nameBytes.length);
+    const ldv = new DataView(lfh.buffer);
+    ldv.setUint32(0, 0x04034b50, true);
+    ldv.setUint16(4, 20, true);
+    ldv.setUint16(6, 0x0800, true);
+    ldv.setUint16(8, 0, true);
+    ldv.setUint16(10, dosTime, true);
+    ldv.setUint16(12, dosDate, true);
+    ldv.setUint32(14, checksum, true);
+    ldv.setUint32(18, size, true);
+    ldv.setUint32(22, size, true);
+    ldv.setUint16(26, nameBytes.length, true);
+    ldv.setUint16(28, 0, true);
+    lfh.set(nameBytes, 30);
+
+    localParts.push(lfh, dataBytes);
+
+    const cdh = new Uint8Array(46 + nameBytes.length);
+    const cdv = new DataView(cdh.buffer);
+    cdv.setUint32(0, 0x02014b50, true);
+    cdv.setUint16(4, 20, true);
+    cdv.setUint16(6, 20, true);
+    cdv.setUint16(8, 0x0800, true);
+    cdv.setUint16(10, 0, true);
+    cdv.setUint16(12, dosTime, true);
+    cdv.setUint16(14, dosDate, true);
+    cdv.setUint32(16, checksum, true);
+    cdv.setUint32(20, size, true);
+    cdv.setUint32(24, size, true);
+    cdv.setUint16(28, nameBytes.length, true);
+    cdv.setUint16(30, 0, true);
+    cdv.setUint16(32, 0, true);
+    cdv.setUint16(34, 0, true);
+    cdv.setUint16(36, 0, true);
+    cdv.setUint32(38, entry.isDir ? 0x10 : 0, true);
+    cdv.setUint32(42, offset, true);
+    cdh.set(nameBytes, 46);
+
+    cdParts.push(cdh);
+    offset += lfh.length + dataBytes.length;
+  }
+
+  let cdSize = 0;
+  for (const p of cdParts) cdSize += p.length;
+
+  const eocd = new Uint8Array(22);
+  const edv = new DataView(eocd.buffer);
+  edv.setUint32(0, 0x06054b50, true);
+  edv.setUint16(4, 0, true);
+  edv.setUint16(6, 0, true);
+  edv.setUint16(8, entries.length, true);
+  edv.setUint16(10, entries.length, true);
+  edv.setUint32(12, cdSize, true);
+  edv.setUint32(16, offset, true);
+  edv.setUint16(20, 0, true);
+
+  return new Blob([...localParts, ...cdParts, eocd], { type: 'application/zip' });
 }
 
 // ==================== PERSISTENT OPTODE METADATA & SENSOR LOCATIONS ====================
@@ -2382,7 +2506,6 @@ function drawCharts() {
     const { ctx, w, h } = c3;
     ctx.clearRect(0, 0, w, h);
     if (state.h10TrendMode === 'rr') {
-      // Previous rolling sliding-window display for R-R intervals
       const pts = blockAverageForChart(state.liveRR, 'rr', avgN, tStart);
       let minY = 600, maxY = 1200;
       if (pts.length > 0) {
@@ -2418,7 +2541,6 @@ function drawCharts() {
       }
       drawEventLines(ctx, w, h, tStart, winMs, layout);
     } else {
-      // OxySoft sweep display for HR
       const pts = blockAverageForChart(state.liveH10Hr, 'hr', avgN, tStart);
       let minY = 40, maxY = 120;
       if (pts.length > 0) {
@@ -2609,10 +2731,38 @@ function applyIdleButtonLabels() {
   const align = Boolean(state.meta.align00);
   $('btn-rec-start').textContent = align ? 'Start (next :00)' : 'Start';
   $('btn-rec-stop').textContent = align ? 'Stop (next :00)' : 'Stop';
-  $('chrono-session-sub').textContent = align ? 'Starts at next :00' : 'Starts immediately';
+
+  const hasCompleted = Boolean(state.lastCompletedSession);
+  $('btn-rec-start').style.display = hasCompleted ? 'none' : '';
+  $('btn-rec-next').style.display = hasCompleted ? '' : 'none';
+
+  if (!hasCompleted) {
+    $('chrono-session-sub').textContent = align ? 'Starts at next :00' : 'Starts immediately';
+  }
+}
+
+function resetPreviewState() {
+  state.lastCompletedSession = null;
+  $('rec-dot').className = 'rec-dot';
+  $('rec-label').textContent = 'LIVE PREVIEW';
+  $('chrono-session-lbl').textContent = 'Session Timer';
+  $('chrono-session-box').className = 'chrono-box';
+  $('chrono-session').textContent = '00:00';
+  $('chrono-event-box').className = 'chrono-box';
+  $('chrono-event').textContent = '--:--';
+  $('chrono-event-sub').textContent = 'No event yet';
+  $('events-chips').innerHTML = '';
+  $('events-count').textContent = '0';
+  $('events-panel').style.display = 'none';
+  $('controls-preview').style.display = 'grid';
+  $('controls-recording').style.display = 'none';
+  $('btn-add-event').disabled = false;
+  $('btn-params').disabled = false;
+  applyIdleButtonLabels();
 }
 
 async function handleStartButton() {
+  state.lastCompletedSession = null;
   if (state.meta.align00) {
     await armRecordingAtNextMinute();
   } else {
@@ -2700,16 +2850,7 @@ async function cancelArmedStart() {
   state.arming = false;
   state.recording = false;
   state.stopping = false;
-  $('rec-dot').className = 'rec-dot';
-  $('rec-label').textContent = 'LIVE PREVIEW';
-  $('chrono-session-lbl').textContent = 'Session Timer';
-  $('chrono-session-box').className = 'chrono-box';
-  $('chrono-session').textContent = '00:00';
-  $('controls-preview').style.display = 'grid';
-  $('controls-recording').style.display = 'none';
-  $('btn-add-event').disabled = false;
-  $('btn-params').disabled = false;
-  applyIdleButtonLabels();
+  resetPreviewState();
   try { if (state.wakeLock) { await state.wakeLock.release(); state.wakeLock = null; } } catch (_) {}
   showToast('Start cancelled');
 }
@@ -2815,16 +2956,8 @@ async function finalizeRecording(stopMs) {
   state.recording = false;
   state.stopping = false;
   const endMs = stopMs || Date.now();
+  const durationSec = +((endMs - state.recStartMs) / 1000).toFixed(2);
 
-  $('rec-dot').className = 'rec-dot';
-  $('rec-label').textContent = 'LIVE PREVIEW';
-  $('chrono-session-lbl').textContent = 'Session Timer';
-  $('chrono-session-box').className = 'chrono-box';
-  $('chrono-event-box').className = 'chrono-box';
-  $('controls-preview').style.display = 'grid';
-  $('controls-recording').style.display = 'none';
-  $('btn-params').disabled = false;
-  applyIdleButtonLabels();
   try { if (state.wakeLock) { await state.wakeLock.release(); state.wakeLock = null; } } catch (_) {}
 
   const ppg = state.recPpg.filter(r => r.t >= state.recStartMs && r.t < endMs);
@@ -2837,7 +2970,7 @@ async function finalizeRecording(stopMs) {
     meta: { ...state.meta },
     startMs: state.recStartMs,
     endMs,
-    durationSec: +((endMs - state.recStartMs) / 1000).toFixed(2),
+    durationSec,
     devices: {
       ox: {
         brand: 'Nonin',
@@ -2876,6 +3009,20 @@ async function finalizeRecording(stopMs) {
     nirs,
     events: state.events
   };
+
+  state.lastCompletedSession = session;
+
+  $('rec-dot').className = 'rec-dot done';
+  $('rec-label').textContent = `STOPPED · ${state.meta.prefix}`;
+  $('chrono-session-lbl').textContent = 'Recorded';
+  $('chrono-session-box').className = 'chrono-box done';
+  $('chrono-session').textContent = fmtDur(durationSec);
+  $('chrono-session-sub').textContent = `Stopped ${fmtClockHMS(endMs)} · Click Next`;
+  $('chrono-event-box').className = 'chrono-box';
+  $('controls-preview').style.display = 'grid';
+  $('controls-recording').style.display = 'none';
+  $('btn-params').disabled = false;
+  applyIdleButtonLabels();
 
   try {
     await saveSessionDB(session);
@@ -2961,7 +3108,7 @@ function buildSummaryCSV(sess, exportSel, filenames) {
     row(),
     // 2. Exported Files
     row('Exported Files', 'Name', 'Status', ''),
-    row('Exported Files', exportName, 'exported', ''),
+    row('Exported Files', `${exportName}.zip`, 'exported', ''),
     row('Exported Files', filenames.ppg, exportSel.ppg ? 'exported' : 'not_exported', ''),
     row('Exported Files', filenames.spo2, exportSel.spo2 ? 'exported' : 'not_exported', ''),
     row('Exported Files', filenames.rr, exportSel.rr ? 'exported' : 'not_exported', ''),
@@ -3102,6 +3249,7 @@ function getSessionPrefixLower(sess) {
 }
 
 function openSaveModal(sess) {
+  if (!sess) return;
   state.activeExportSession = sess;
   state.exportSel = { ppg: true, spo2: true, rr: true, nirs: true, summary: true };
   const p = getSessionPrefixLower(sess);
@@ -3111,8 +3259,8 @@ function openSaveModal(sess) {
   $('save-fn-nirs').value = `${p}_nirs.csv`;
   $('save-fn-summary').value = `${p}_summary.csv`;
   $('save-modal-title').textContent = IS_IOS ? 'Share Recording' : 'Export Recording';
-  $('btn-export-share').textContent = IS_IOS ? 'Share' : 'Download';
-  $('save-share-title').textContent = IS_IOS ? `Object: ${p}_data` : `Folder: Downloads (${p}_data)`;
+  $('btn-export-share').textContent = IS_IOS ? 'Share Folder (.zip)' : 'Download Folder (.zip)';
+  $('save-share-title').textContent = `Folder: ${p}_data.zip (${p}_data/)`;
 
   const h10Count = (sess.rr || []).filter(r => !r.src || r.src === 'H10' || r.src === 'Polar_H10').length;
   const nirsCount = (sess.nirs || []).length;
@@ -3143,8 +3291,7 @@ function getSelectedExportFiles() {
   return out;
 }
 
-function downloadFileDesktop(filename, content) {
-  const blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
+function downloadBlobDesktop(filename, blob) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -3152,7 +3299,7 @@ function downloadFileDesktop(filename, content) {
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
 $('btn-export-share').addEventListener('click', async () => {
@@ -3161,18 +3308,26 @@ $('btn-export-share').addEventListener('click', async () => {
     showToast('Select at least one file');
     return;
   }
-  const shareTitle = `${getSessionPrefixLower(state.activeExportSession)}_data`;
-  const fileObjs = files.map(f => new File([f.content], f.name, { type: 'text/csv' }));
+  const folderName = `${getSessionPrefixLower(state.activeExportSession)}_data`;
+  const zipFilename = `${folderName}.zip`;
+  const zipBlob = buildFolderZipBlob(folderName, files);
+  const zipFile = new File([zipBlob], zipFilename, { type: 'application/zip' });
 
-  if (IS_IOS && navigator.canShare && navigator.canShare({ files: fileObjs })) {
-    try { await navigator.share({ title: shareTitle, files: fileObjs }); } catch (_) {}
-  } else {
-    for (let i = 0; i < files.length; i++) {
-      downloadFileDesktop(files[i].name, files[i].content);
-      if (i < files.length - 1) await sleep(350);
-    }
-    showToast(`Saved ${files.length} file${files.length > 1 ? 's' : ''} to Downloads`);
+  if (IS_IOS && navigator.canShare && navigator.canShare({ files: [zipFile] })) {
+    try {
+      await navigator.share({ title: folderName, files: [zipFile] });
+      return;
+    } catch (_) {}
   }
+
+  downloadBlobDesktop(zipFilename, zipBlob);
+  showToast(`Downloaded ${zipFilename} (${files.length} file${files.length > 1 ? 's' : ''})`);
+});
+
+$('btn-export-home').addEventListener('click', () => {
+  closeModal('modal-save');
+  resetPreviewState();
+  showView('view-home');
 });
 
 $('tog-ppg').addEventListener('click', () => { state.exportSel.ppg = !state.exportSel.ppg; updateExportToggleUI(); });
@@ -3226,7 +3381,7 @@ window.removeLoggedSession = async (id) => {
 // ==================== NAVIGATION & WIRING ====================
 function updateSetupPreview() {
   const prefix = `${sanitize($('inp-id').value)}_${sanitize($('inp-protocol').value)}_${sanitize($('inp-day').value)}`;
-  $('setup-preview').textContent = `Object: ${prefix}_data · Files: ${prefix}_ppg.csv, _spo2.csv, _rr.csv, _nirs.csv, _summary.csv`;
+  $('setup-preview').textContent = `Folder: ${prefix}_data.zip · Files: ${prefix}_ppg.csv, _spo2.csv, _rr.csv, _nirs.csv, _summary.csv`;
 }
 ['inp-id', 'inp-protocol', 'inp-day'].forEach(id => $(id).addEventListener('input', updateSetupPreview));
 
@@ -3287,17 +3442,16 @@ $('btn-to-reading').addEventListener('click', () => {
   $('h10-trend-lbl').textContent = winLbl;
   $('tsi-trend-lbl').textContent = winLbl;
   $('tx-trend-lbl').textContent = winLbl;
-  $('events-panel').style.display = 'none';
-  $('chrono-session').textContent = '00:00';
-  $('chrono-event').textContent = '--:--';
-  $('chrono-event-sub').textContent = 'No event yet';
-  applyIdleButtonLabels();
+  resetPreviewState();
   setH10TrendMode(state.h10TrendMode);
   setTxViewMode(state.txViewMode);
   showView('view-reading');
 });
 $('btn-reading-back').addEventListener('click', () => showView('view-setup'));
 $('btn-rec-start').addEventListener('click', handleStartButton);
+$('btn-rec-next').addEventListener('click', () => {
+  if (state.lastCompletedSession) openSaveModal(state.lastCompletedSession);
+});
 $('btn-add-event').addEventListener('click', openEventPopup);
 $('btn-rec-stop').addEventListener('click', handleStopButton);
 
