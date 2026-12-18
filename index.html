@@ -218,7 +218,7 @@
 <body>
 
 <header>
-  <div class="brand">OxHRV Monitor <span class="small">v2.10 · NIRS</span></div>
+  <div class="brand">OxHRV Monitor <span class="small">v2.11 · NIRS</span></div>
   <div class="header-right">
     <span class="pill"><span id="hdr-ox-dot" class="dot"></span>WristOx</span>
     <span class="pill"><span id="hdr-h10-dot" class="dot"></span>H10</span>
@@ -261,7 +261,7 @@
       <h2>Session Details</h2>
       <div class="field">
         <label for="inp-investigator">Investigator</label>
-        <input id="inp-investigator" type="text" placeholder="e.g. Researcher name (summary only)" autocomplete="off" autocorrect="off" spellcheck="false" />
+        <input id="inp-investigator" type="text" placeholder="e.g. Researcher name" autocomplete="off" autocorrect="off" spellcheck="false" />
       </div>
       <div class="field">
         <label for="inp-id">Participant ID</label>
@@ -738,6 +738,7 @@ const state = {
     ws: null, connected: false, streamName: '', srate: 10,
     eventsConnected: false, eventsStreamName: '', syncEvents: true,
     lastEventKey: '', lastEventAt: 0, lastNumericEventVal: 0,
+    daqActiveInRec: false, daqStoppedLogged: false,
     location: 'VL', channels: [],
     map: { tsi: -1, tsiFf: -1, tx1O2: -1, tx1Hh: -1, tx2O2: -1, tx2Hh: -1, tx3O2: -1, tx3Hh: -1, event: -1 },
     tsi: null, tsiFf: null, tx1O2: null, tx1Hh: null, tx2O2: null, tx2Hh: null, tx3O2: null, tx3Hh: null,
@@ -828,6 +829,9 @@ function getEventTag(ev) {
 }
 function getSortedEvents(evList = state.events) {
   return [...(evList || [])].sort((a, b) => (a.elapsed - b.elapsed) || (a.t - b.t));
+}
+function nextManualEventLetter() {
+  return eventLetter(state.events.filter(e => !e.system).length);
 }
 function getStartModeLabel(meta) {
   const m = meta?.startMode || (meta?.align00 ? 'align00' : 'immediate');
@@ -1134,11 +1138,42 @@ function handleIncomingOxySoftEvent(rawLabel, tsMs, sourceName = 'OxySoft Events
   const finalElapsed = useRound ? roundSecToNearest5(rawElapsedSec) : +rawElapsedSec.toFixed(2);
   const finalMs = useRound ? Math.round(state.recStartMs + finalElapsed * 1000) : Math.round(clampedMs);
 
-  const parsed = parseOxySoftEventLabel(labelStr, eventLetter(state.events.length));
+  const parsed = parseOxySoftEventLabel(labelStr, nextManualEventLetter());
   const evObj = { letter: parsed.letter, name: parsed.name, rTag: formatEventForR(parsed.letter, parsed.name), t: finalMs, elapsed: finalElapsed, source: 'OxySoft' };
   state.events.push(evObj);
   updateEventsUI(); updateTimers(); drawCharts();
   showToast(`OxySoft event: ${evObj.rTag} (${fmtDur(evObj.elapsed)})`);
+}
+
+function triggerNirsDaqStopped(tsMs) {
+  if (!state.recording || !state.nirs.daqActiveInRec || state.nirs.daqStoppedLogged) return;
+  state.nirs.daqStoppedLogged = true;
+  state.nirs.daqActiveInRec = false;
+
+  const now = Date.now();
+  const rawMs = (typeof tsMs === 'number' && Number.isFinite(tsMs) && tsMs >= state.recStartMs && tsMs <= now)
+    ? tsMs
+    : (state.nirs.lastPacketMs >= state.recStartMs ? state.nirs.lastPacketMs : now);
+  const rawElapsedSec = Math.max(0, (rawMs - state.recStartMs) / 1000);
+  const useRound = Boolean(state.meta.round5s);
+  const finalElapsed = useRound ? roundSecToNearest5(rawElapsedSec) : +rawElapsedSec.toFixed(2);
+  const finalMs = useRound ? Math.round(state.recStartMs + finalElapsed * 1000) : Math.round(rawMs);
+
+  const evObj = {
+    letter: '■',
+    name: 'nirs_daq_stopped',
+    rTag: 'nirs_daq_stopped',
+    t: finalMs,
+    elapsed: finalElapsed,
+    source: 'OxySoft',
+    system: true
+  };
+  state.events.push(evObj);
+  logGatt(`[NIRS Event] Auto-added "nirs_daq_stopped" at ${fmtDur(evObj.elapsed)}`);
+  updateEventsUI();
+  updateTimers();
+  drawCharts();
+  showToast(`OxySoft stopped — event "nirs_daq_stopped" (${fmtDur(evObj.elapsed)})`);
 }
 
 function connectNirsLsl() {
@@ -1155,6 +1190,7 @@ function connectNirsLsl() {
         $('nirs-stream-info').textContent = msg.message || '';
         if (!msg.connected) {
           state.nirs.quality = 'poor';
+          if (state.recording) triggerNirsDaqStopped(state.nirs.lastPacketMs);
           if (state.arming && state.armingMode === 'oxysoft' && state.armWaitingForRestart) {
             state.armWaitingForRestart = false;
             $('chrono-session-sub').textContent = 'Waiting for OxySoft start...';
@@ -1212,6 +1248,7 @@ function connectNirsLsl() {
   } catch (err) { logGatt(`[NIRS] Connect error: ${formatErr(err)}`); showToast(`LSL error: ${formatErr(err)}`); }
 }
 function onNirsDisconnected() {
+  if (state.recording) triggerNirsDaqStopped(state.nirs.lastPacketMs);
   state.nirs.connected = false; state.nirs.eventsConnected = false; state.nirs.eventsStreamName = '';
   state.nirs.lastNumericEventVal = 0; state.nirs.quality = 'off'; state.streamClock.nirs.lagMs = null;
   if (state.arming && state.armingMode === 'oxysoft' && !state.sim.active) {
@@ -1239,7 +1276,11 @@ function ingestNirsSample(sample) {
   state.nirs.quality = ((sample.tsi != null || sample.tx1O2 != null) && ffOk) ? 'good' : 'poor';
   state.liveNirs.push({ seq: state.liveSeq.nirs++, ...sample, good: state.nirs.quality === 'good' });
   trimWindow(state.liveNirs, sample.t - LIVE_BUFFER_MS);
-  if (isWithinRecWindow(sample.t)) state.recNirs.push(sample);
+  if (isWithinRecWindow(sample.t)) {
+    state.recNirs.push(sample);
+    state.nirs.daqActiveInRec = true;
+    state.nirs.daqStoppedLogged = false;
+  }
 }
 
 // ==================== BLE: NONIN WRISTOX2 3150 ====================
@@ -1404,6 +1445,7 @@ function onH10Measurement(ev) {
 function toggleSimulator(on) {
   state.sim.timers.forEach(clearInterval); state.sim.timers = []; state.sim.active = on; state.sim.demoEvIdx = 0;
   if (!on) {
+    if (!state.nirs.ws && state.recording) triggerNirsDaqStopped(state.nirs.lastPacketMs);
     if (!state.ox.device) { state.ox.connected = false; state.ox.quality = 'off'; state.ox.bda = ''; state.streamClock.spo2.lagMs = null; }
     if (!state.h10.device) { state.h10.connected = false; state.h10.quality = 'off'; state.h10.polarId = ''; state.streamClock.hr.lagMs = null; state.streamClock.rr.lagMs = null; }
     if (!state.nirs.ws) { state.nirs.connected = false; state.nirs.eventsConnected = false; state.nirs.eventsStreamName = ''; state.nirs.quality = 'off'; state.nirs.streamName = ''; state.streamClock.nirs.lagMs = null; }
@@ -1927,6 +1969,9 @@ function updateTimers() {
     }
   }
   if (state.recording) {
+    if (state.nirs.daqActiveInRec && !state.nirs.daqStoppedLogged && state.nirs.lastPacketMs && (now - state.nirs.lastPacketMs) >= 2500) {
+      triggerNirsDaqStopped(state.nirs.lastPacketMs);
+    }
     if (state.stopping) {
       const remMs = state.scheduledStopMs - now;
       if (now >= state.scheduledStopMs + 350) { finalizeRecording(state.scheduledStopMs); return; }
@@ -1984,6 +2029,7 @@ function applyIdleButtonLabels() {
 function resetPreviewState() {
   clearTimeout(state.armDemoTimer); state.armDemoTimer = null;
   state.arming = false; state.armingMode = null; state.armWaitingForRestart = false;
+  state.nirs.daqActiveInRec = false; state.nirs.daqStoppedLogged = false;
   state.lastCompletedSession = null;
   state.events = [];
   $('rec-dot').className = 'rec-dot'; $('rec-label').textContent = 'LIVE PREVIEW';
@@ -2003,6 +2049,7 @@ async function handleStartButton() {
 }
 async function startRecordingImmediately() {
   state.scheduledStartMs = Date.now(); state.arming = false; state.armingMode = null; state.stopping = false;
+  state.nirs.daqActiveInRec = false; state.nirs.daqStoppedLogged = false;
   state.events = [];
   $('chrono-event-box').className = 'chrono-box clickable';
   updateEventsUI();
@@ -2013,6 +2060,7 @@ async function startRecordingImmediately() {
 async function armRecordingAtNextMinute() {
   state.scheduledStartMs = nextMinuteBoundaryMs(Date.now());
   state.arming = true; state.armingMode = 'align00'; state.armWaitingForRestart = false;
+  state.nirs.daqActiveInRec = false; state.nirs.daqStoppedLogged = false;
   state.recording = false; state.stopping = false;
   state.recPpg = []; state.recSpo2 = []; state.recRR = []; state.recNirs = []; state.events = [];
   $('rec-dot').className = 'rec-dot armed'; $('rec-label').textContent = `WAITING FOR ${fmtClockHMS(state.scheduledStartMs)}`;
@@ -2037,6 +2085,7 @@ async function armRecordingForOxySoft() {
   const alreadyStreaming = Boolean(state.nirs.lastPacketMs && (now - state.nirs.lastPacketMs) < 1500);
   state.arming = true; state.armingMode = 'oxysoft';
   state.armWaitingForRestart = Boolean(state.nirs.ws && alreadyStreaming);
+  state.nirs.daqActiveInRec = false; state.nirs.daqStoppedLogged = false;
   state.recording = false; state.stopping = false;
   state.recPpg = []; state.recSpo2 = []; state.recRR = []; state.recNirs = []; state.events = [];
 
@@ -2077,6 +2126,7 @@ function triggerOxySoftRecordingStart(startMs) {
 function beginActualRecording(fromOxySoft = false) {
   clearTimeout(state.armDemoTimer); state.armDemoTimer = null;
   state.arming = false; state.armingMode = null; state.armWaitingForRestart = false;
+  state.nirs.daqActiveInRec = false; state.nirs.daqStoppedLogged = false;
   state.recording = true; state.stopping = false;
   state.recStartMs = state.scheduledStartMs; state.sweepOriginMs = state.recStartMs;
   state.recPpg = []; state.recSpo2 = []; state.recRR = []; state.recNirs = []; state.events = [];
@@ -2114,7 +2164,7 @@ function openEventPopup() {
   if (!state.recording) return;
   const rawElapsedSec = Math.max(0, Math.floor((Date.now() - state.recStartMs) / 1000));
   const useRound = Boolean(state.meta.round5s), targetSec = useRound ? roundSecToNearest5(rawElapsedSec) : rawElapsedSec;
-  const letter = eventLetter(state.events.length);
+  const letter = nextManualEventLetter();
   state.pendingEvent = { letter, rawElapsedSec, targetSec };
   $('event-modal-title').textContent = `Event ${letter}`;
   $('event-captured-info').textContent = useRound ? `Clicked at ${fmtDur(rawElapsedSec)} → Rounded to ${fmtDur(targetSec)} (${targetSec} s)` : `Exact time at click: ${fmtDur(rawElapsedSec)} (${rawElapsedSec} s)`;
@@ -2141,6 +2191,7 @@ async function handleStopButton() {
 }
 async function finalizeRecording(stopMs) {
   state.recording = false; state.stopping = false;
+  state.nirs.daqActiveInRec = false; state.nirs.daqStoppedLogged = false;
   const endMs = stopMs || Date.now(), durationSec = +((endMs - state.recStartMs) / 1000).toFixed(2);
   try { if (state.wakeLock) { await state.wakeLock.release(); state.wakeLock = null; } } catch (_) {}
   const session = {
